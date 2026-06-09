@@ -1,0 +1,14 @@
+<step title="Incoming Request" date="2026-05-19T06:29:58.280" instance="219b6a" url="/api/zipdeploy?isAsync=true" method="POST" type="request" pid="833,1,7" Accept="*/*" Host="loadmatch-api-7362.scm.azurewebsites.net" User-Agent="AZURECLI/2.86.0 (MSI)" Accept-Encoding="gzip, deflate" Authorization="Bea..." Cache-Control="no-cache" Content-Type="application/octet-stream" Content-Length="61146" x-ms-client-request-id="24572435-534c-11f1-8e8e-e08f4c29de26" x-ms-artifact-checksum="98b6aa43166adca02d14002a366431a25c4879c65ced882bfd00294790b6efa3" X-ARR-LOG-ID="24572435-534c-11f1-8e8e-e08f4c29de26" CLIENT-IP="157.51.85.144:51496" X-SITE-DEPLOYMENT-ID="loadmatch-api-7362" WAS-DEFAULT-HOSTNAME="loadmatch-api-7362.scm.azurewebsites.net" X-Forwarded-Proto="https" X-AppService-Proto="https" X-Forwarded-TlsVersion="1.3" X-WAWS-Unencoded-URL="/api/zipdeploy?isAsync=true" X-Client-IP="157.51.85.144" X-Client-Port="51496" >
+  <step title="ZipPushDeploy" date="2026-05-19T06:29:58.329" >
+    <step title="ZipDeploy. Extract zip. Remote build." date="2026-05-19T06:29:58.340" /><!-- duration: 4ms -->
+    <step title="Starting PushDeployAsync" date="2026-05-19T06:29:58.350" /><!-- duration: 3ms -->
+    <step title="Writing artifact to /tmp/zipdeploy/b5971d31-7b47-403b-b59f-027c3aaf376b.zip" date="2026-05-19T06:29:58.376" >
+      <step title="Writing multipart request body to /tmp/zipdeploy/b5971d31-7b47-403b-b59f-027c3aaf376b.zip" date="2026-05-19T06:29:58.386" /><!-- duration: 61ms -->
+    </step><!-- duration: 130ms -->
+    <step title="Start deployment in the background" date="2026-05-19T06:29:58.558" >
+      <step title="Acquiring Deployment Lock" date="2026-05-19T06:29:58.656" /><!-- duration: 29ms -->
+      <step title="Acquired Deployment Lock" date="2026-05-19T06:29:58.756" /><!-- duration: 13ms -->
+    </step><!-- duration: 490ms -->
+  </step><!-- duration: 770ms -->
+  <step title="Outgoing response" date="2026-05-19T06:29:59.218" type="response" statusCode="202" statusText="Accepted" /><!-- duration: 12ms -->
+</step><!-- duration: 968ms -->
