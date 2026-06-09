@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 services:
   backend:
     build:
@@ -60,3 +61,67 @@ services:
 volumes:
   db-data:
     name: lorrybook_db_data
+=======
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: lorrybook-backend
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      # Use provided DATABASE_URL/DIRECT_URL or fall back to local postgres service for dev
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/lorrydb?schema=public}
+      DIRECT_URL: ${DIRECT_URL:-postgresql://postgres:postgres@postgres:5432/lorrydb}
+      JWT_SECRET: change-me-to-a-long-random-string-in-production
+      JWT_EXPIRES_IN: 7d
+      ADMIN_EMAIL: admin@lorrybook.com
+      ADMIN_PASSWORD: ChangeMe123!
+      CLIENT_URL: http://localhost:5173
+      CLIENT_URLS: http://localhost:5173
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      USE_HTTPS: "false"
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      - postgres
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: lorrybook-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+  postgres:
+    image: postgres:15
+    container_name: lorrybook-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: lorrydb
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+volumes:
+  db-data:
+    name: lorrybook_db_data
+>>>>>>> e9ce21e1b6400689a5a01b5fe8de9464968755e8
