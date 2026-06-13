@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
+const apicache = require('apicache');
 
 const { prisma } = require('./config/database');
 const errorHandler = require('./middleware/errorHandler');
@@ -79,7 +80,10 @@ function createApp() {
   }
 
   app.use('/api/auth', authLimiter, authRoutes);
-  app.use('/api/drivers', driverRoutes);
+  
+  // Cache public endpoints for 5 minutes to reduce DB load
+  const cache = apicache.middleware;
+  app.use('/api/drivers', cache('5 minutes'), driverRoutes);
   app.use('/api/owners', ownerRoutes);
   app.use('/api/bookings', bookingRoutes);
   app.use('/api/admin', adminRoutes);

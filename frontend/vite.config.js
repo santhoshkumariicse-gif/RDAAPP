@@ -19,6 +19,9 @@ export default defineConfig(({ mode }) => {
           },
         },
       },
+      chunkSizeWarningLimit: 500,
+      minify: 'esbuild',
+      cssMinify: true,
     },
     server: {
       port: 5173,
