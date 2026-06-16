@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 env:
-  AZURE_WEBAPP_NAME: lorrybook-backend
+  AZURE_WEBAPP_NAME: lorrybook-backend-bq35ysj3yr2by
   NODE_VERSION: '20.x'
   AZURE_WEBAPP_PACKAGE_PATH: './backend'
 
