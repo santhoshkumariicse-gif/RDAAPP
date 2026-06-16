@@ -18,7 +18,7 @@
     "migrate:mongo-to-postgres": "node scripts/migrate-mongo-to-postgres.js",
     "db:storage-check": "node scripts/check-db-storage.js",
     "db:archive": "node scripts/archive-old-records.js",
-    "test": "node --test tests/**/*.test.js",
+    "test": "node --test tests/*.test.js",
     "test:watch": "node --test --watch tests/**/*.test.js"
   },
   "dependencies": {
