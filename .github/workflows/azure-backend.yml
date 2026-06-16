@@ -49,6 +49,16 @@ jobs:
           name: node-app
           path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
           
+      - name: Debug variables
+        run: |
+          echo "AZURE_WEBAPP_NAME is: ${{ env.AZURE_WEBAPP_NAME }}"
+          if [ -z "${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}" ]; then
+            echo "ERROR: AZURE_WEBAPP_PUBLISH_PROFILE secret is empty or missing!"
+            exit 1
+          else
+            echo "Secret is populated."
+          fi
+          
       - name: 'Deploy to Azure Web App'
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
