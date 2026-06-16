@@ -49,7 +49,7 @@ async function seedData() {
     const user = await prisma.user.create({
       data: {
         name: `Driver User ${i}`,
-        email: `driver${i}@lorrybook.com`,
+        email: `driver${i}@gmail.com`,
         phone: `+91980000000${i}`,
         password: basePassword,
         role: 'driver',
@@ -85,7 +85,7 @@ async function seedData() {
     const user = await prisma.user.create({
       data: {
         name: `Owner User ${i}`,
-        email: `owner${i}@lorrybook.com`,
+        email: `owner${i}@gmail.com`,
         phone: `+91970000000${i}`,
         password: basePassword,
         role: 'owner',
@@ -150,7 +150,7 @@ async function seedData() {
   const edgeUser = await prisma.user.create({
     data: {
       name: 'Incomplete Driver',
-      email: 'edge@lorrybook.com',
+      email: 'edge@gmail.com',
       role: 'driver',
       isVerified: false,
     }

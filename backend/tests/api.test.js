@@ -22,7 +22,7 @@ describe('API Integration Tests - Authentication & CRUD', () => {
     const res = await request(app)
       .post('/api/auth/login')
       .send({
-        email: 'driver1@lorrybook.com',
+        email: 'driver1@gmail.com',
         password: 'Password123!'
       });
       

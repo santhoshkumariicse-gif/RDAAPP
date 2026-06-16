@@ -20,7 +20,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"driver1@lorrybook.com\",\n  \"password\": \"Password123!\"\n}"
+              "raw": "{\n  \"email\": \"driver1@gmail.com\",\n  \"password\": \"Password123!\"\n}"
             }
           }
         }
