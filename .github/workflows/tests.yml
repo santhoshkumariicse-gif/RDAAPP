@@ -71,7 +71,8 @@ jobs:
           CLIENT_URL: http://localhost:5173
         run: |
           npm start &
-          sleep 8
+          sleep 15
+          curl -v http://localhost:5002/api/health || true
           curl -sf http://localhost:5002/api/health
 
       - name: Install Newman
@@ -91,6 +92,10 @@ jobs:
         run: |
           test -f docs/API_ERROR_MATRIX.md
           test -f artifacts/postman-report.json
+
+      - name: Debug artifacts
+        if: always()
+        run: ls -R artifacts/ || echo "no artifacts dir"
 
       - name: Upload test artifacts
         if: always()
