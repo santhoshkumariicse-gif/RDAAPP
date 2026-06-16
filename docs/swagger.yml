@@ -1,0 +1,88 @@
+openapi: 3.0.0
+info:
+  title: LorryBook API — Auth, Booking, Admin
+  description: Automated API tests for success and negative-path scenarios
+  version: 1.0.0
+servers:
+  - url: http://localhost:5002
+tags:
+  - name: Health and Auth Success
+  - name: Admin Success
+  - name: Negative Paths
+paths:
+  /api/health:
+    get:
+      tags:
+        - Health and Auth Success
+      summary: GET /health
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json: {}
+  /api/auth/login:
+    post:
+      tags:
+        - Health and Auth Success
+      summary: POST /auth/login (admin)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              example:
+                email: '{{adminEmail}}'
+                password: '{{adminPassword}}'
+      parameters:
+        - name: Content-Type
+          in: header
+          schema:
+            type: string
+          example: application/json
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json: {}
+  /api/auth/me:
+    get:
+      tags:
+        - Negative Paths
+      summary: GET /auth/me missing token
+      responses:
+        '401':
+          description: Successful response
+          content:
+            application/json: {}
+  /api/admin/stats:
+    get:
+      tags:
+        - Negative Paths
+      summary: GET /admin/stats unauthorized role/token
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer invalid.jwt.token
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json: {}
+  /api/admin/bookings:
+    get:
+      tags:
+        - Admin Success
+      summary: GET /admin/bookings
+      parameters:
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+          example: Bearer {{token}}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json: {}
