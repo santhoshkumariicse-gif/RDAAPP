@@ -32,5 +32,19 @@ AZURE_STATIC_WEB_APPS_API_TOKEN
 ```
 
 ---
+
+## 3. Database Connection URL
+**Name:**
+```text
+DATABASE_URL
+```
+
+**Secret Value:** *(Your Azure PostgreSQL connection string)*
+```text
+postgresql://<user>:<password>@<host>:5432/<database>?schema=public&sslmode=require
+```
+*(This is required for the `DB Storage Monitor` and `DB Archive` workflows to connect to the database and perform automated checks/maintenance).*
+
+---
 > [!NOTE]
-> Once you save these two secrets in GitHub, you just need to ensure you have pushed your latest local code (`git push origin main`). The GitHub Actions workflows we created earlier will automatically trigger and deploy your application!
+> Once you save these secrets in GitHub, you just need to ensure you have pushed your latest local code (`git push origin main`). The GitHub Actions workflows we created earlier will automatically trigger and deploy your application!
