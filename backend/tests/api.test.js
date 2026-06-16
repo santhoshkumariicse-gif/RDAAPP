@@ -39,7 +39,7 @@ describe('API Integration Tests - Authentication & CRUD', () => {
   test('GET /api/drivers should list drivers', async () => {
     const res = await request(app).get('/api/drivers');
     assert.strictEqual(res.status, 200);
-    assert.ok(Array.isArray(res.body.data), 'Should return an array of drivers');
+    assert.ok(Array.isArray(res.body.drivers), 'Should return an array of drivers');
   });
 
   test('GET /api/drivers/my-bookings should fail without token', async () => {
@@ -53,6 +53,6 @@ describe('API Integration Tests - Authentication & CRUD', () => {
       .get('/api/drivers/my-bookings')
       .set('Authorization', `Bearer ${driverToken}`);
     assert.strictEqual(res.status, 200);
-    assert.ok(Array.isArray(res.body.data));
+    assert.ok(Array.isArray(res.body.bookings), 'Should return an array of bookings');
   });
 });
