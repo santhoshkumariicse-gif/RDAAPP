@@ -51,6 +51,12 @@ jobs:
 
       - name: Backend unit tests
         working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lorrybook
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/lorrybook
+          JWT_SECRET: ci-test-jwt-secret-minimum-32-characters-long
+          ADMIN_EMAIL: admin@lorrybook.com
+          ADMIN_PASSWORD: ChangeMe123!
         run: npm test
 
       - name: Start API
