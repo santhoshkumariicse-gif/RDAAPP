@@ -7,7 +7,7 @@ import { useMsal } from "@azure/msal-react";
 import { loginRequest } from "../authConfig";
 
 export default function Login() {
-  const { login, loginMobile, verifyLoginOtp } = useAuth();
+  const { login, loginMobile, verifyLoginOtp, azureLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || null;
@@ -37,12 +37,12 @@ export default function Login() {
     setLoading(true);
     try {
       const response = await instance.loginPopup(loginRequest);
-      // In a full implementation, you would pass response.accessToken to backend for Entra validation
-      // and issue a local session or redirect.
-      toast.success(`Azure login success for ${response.account.name}`);
-      // redirectAfterLogin(user);
+      // Pass response.idToken to backend for Entra validation
+      const user = await azureLogin(response.idToken);
+      toast.success(`Azure login success for ${user.name}`);
+      redirectAfterLogin(user);
     } catch (e) {
-      toast.error('Azure Login failed');
+      toast.error(e.response?.data?.message || 'Azure Login failed');
     } finally {
       setLoading(false);
     }

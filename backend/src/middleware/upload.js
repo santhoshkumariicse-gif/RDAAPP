@@ -1,6 +1,6 @@
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
+const fileType = require('file-type');
 
 // Use memory storage for Azure Blob uploads
 const storage = multer.memoryStorage();
@@ -32,4 +32,21 @@ const upload = multer({
   },
 });
 
-module.exports = upload;
+const validateMagicBytes = async (req, res, next) => {
+  if (!req.file || !req.file.buffer) {
+    return next();
+  }
+
+  try {
+    const typeInfo = await fileType.fromBuffer(req.file.buffer);
+    if (!typeInfo || !ALLOWED_MIME_TYPES.has(typeInfo.mime)) {
+      return res.status(400).json({ success: false, message: 'Invalid file content. Deep inspection failed.' });
+    }
+    next();
+  } catch (err) {
+    console.error('Magic byte validation error:', err);
+    return res.status(500).json({ success: false, message: 'Server error during file inspection' });
+  }
+};
+
+module.exports = { upload, validateMagicBytes };

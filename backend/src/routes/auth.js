@@ -4,7 +4,7 @@ const router = express.Router();
 const authController = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 const { validateRequest } = require('../middleware/validate');
-const upload = require('../middleware/upload');
+const { upload, validateMagicBytes } = require('../middleware/upload');
 const { authLimiter, uploadLimiter } = require('../middleware/rateLimit');
 const { auditLogout, auditPasswordChange, auditAvatarUpload } = require('../middleware/audit');
 
@@ -45,6 +45,16 @@ router.post(
   ],
   validateRequest,
   authController.login
+);
+
+// POST /api/auth/azure/login
+router.post(
+  '/azure/login',
+  [
+    body('token').trim().notEmpty().withMessage('Azure token is required')
+  ],
+  validateRequest,
+  authController.azureLogin
 );
 
 // POST /api/auth/forgot-password
@@ -102,7 +112,7 @@ router.get('/me', protect, authController.getMe);
 router.put('/change-password', protect, auditPasswordChange, authController.changePassword);
 
 // POST /api/auth/avatar
-router.post('/avatar', protect, uploadLimiter, upload.single('avatar'), auditAvatarUpload, authController.uploadAvatar);
+router.post('/avatar', protect, uploadLimiter, upload.single('avatar'), validateMagicBytes, auditAvatarUpload, authController.uploadAvatar);
 
 // POST /api/auth/register-mobile - Send signup OTP
 router.post(

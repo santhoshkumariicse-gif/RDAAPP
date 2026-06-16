@@ -3,9 +3,24 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { validationResult } = require('express-validator');
 const { OAuth2Client } = require('google-auth-library');
+const jwksClient = require('jwks-rsa');
 const { prisma } = require('../config/database');
 const notificationService = require('../services/notificationService');
 const { logAudit } = require('../utils/common');
+
+const azureJwksClient = jwksClient({
+  jwksUri: 'https://login.microsoftonline.com/common/discovery/v2.0/keys'
+});
+
+function getAzureKey(header, callback) {
+  azureJwksClient.getSigningKey(header.kid, function(err, key) {
+    if (err) {
+      return callback(err, null);
+    }
+    const signingKey = key.publicKey || key.rsaPublicKey;
+    callback(null, signingKey);
+  });
+}
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -484,6 +499,97 @@ exports.googleLogin = async (req, res) => {
   } catch (err) {
     console.error('Google login error:', err);
     return res.status(401).json({ success: false, message: 'Google authentication failed' });
+  }
+};
+
+// @desc    Sign in / sign up with Azure AD (MSAL)
+// @route   POST /api/auth/azure/login
+// @access  Public
+exports.azureLogin = async (req, res) => {
+  const { token, role, termsAccepted, termsVersion, privacyAccepted, privacyVersion } = req.body;
+  if (!token) {
+    return res.status(400).json({ success: false, message: 'Azure token is required' });
+  }
+
+  try {
+    jwt.verify(token, getAzureKey, { algorithms: ['RS256'] }, async (err, decoded) => {
+      if (err) {
+        console.error('Azure token verification failed:', err.message);
+        return res.status(401).json({ success: false, message: 'Invalid Azure token' });
+      }
+
+      const { preferred_username, name, oid, email: decodedEmail } = decoded;
+      const email = preferred_username || decodedEmail;
+
+      if (!email) {
+        return res.status(400).json({ success: false, message: 'Azure token missing email or preferred_username' });
+      }
+
+      try {
+        let user = await prisma.user.findFirst({
+          where: { OR: [{ email }] }
+        });
+
+        if (!user) {
+          if (!role || !['driver', 'owner'].includes(role)) {
+            // Check if admin email
+            const isAdminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase() === String(email).toLowerCase();
+            if (isAdminEmail) {
+               user = await prisma.user.create({
+                 data: {
+                   name, email, role: 'admin', isVerified: true, isActive: true,
+                   termsAccepted: true, termsAcceptedAt: new Date(), termsVersion: termsVersion || 'v1.0',
+                   privacyAccepted: true, privacyAcceptedAt: new Date(), privacyVersion: privacyVersion || 'v1.0'
+                 }
+               });
+            } else {
+               return res.status(400).json({ success: false, needsRole: true, message: 'Please select a role to continue' });
+            }
+          } else {
+            if (termsAccepted !== true || !termsVersion) {
+              return res.status(400).json({ success: false, message: 'Terms and Conditions must be accepted' });
+            }
+            if (privacyAccepted !== true || !privacyVersion) {
+              return res.status(400).json({ success: false, message: 'Privacy Policy must be accepted' });
+            }
+
+            user = await prisma.$transaction(async (tx) => {
+              const newUser = await tx.user.create({
+                data: {
+                  name, email, role,
+                  isVerified: true, isActive: true,
+                  termsAccepted: true, termsAcceptedAt: new Date(), termsVersion,
+                  privacyAccepted: true, privacyAcceptedAt: new Date(), privacyVersion,
+                }
+              });
+              if (role === 'driver') {
+                const newDriver = await tx.driver.create({ data: { userId: newUser.id, licenseNumber: oid || newUser.id.substring(0,8), licenseType: 'MGV', licenseExpiry: new Date(Date.now() + 31536000000), baseLocation: {} } });
+                await tx.availability.create({ data: { driverId: newDriver.id } });
+              } else if (role === 'owner') {
+                await tx.lorryOwner.create({ data: { userId: newUser.id, companyName: name } });
+              }
+              return newUser;
+            });
+          }
+        }
+
+        if (!user.isActive) {
+          return res.status(403).json({ success: false, message: 'Account has been deactivated' });
+        }
+
+        const sessionToken = signToken(user.id);
+        const userOut = { _id: user.id, id: user.id, name: user.name, email: user.email, role: user.role };
+        
+        logAudit(req, 'LOGIN_AZURE', 'USER', { email: user.email, role: user.role }, 'MEDIUM');
+        return res.status(200).json({ success: true, token: sessionToken, user: userOut });
+      } catch (dbErr) {
+        console.error('Azure DB error:', dbErr);
+        return res.status(500).json({ success: false, message: 'Server error processing Azure login' });
+      }
+    });
+  } catch (err) {
+    console.error('Azure login error:', err);
+    return res.status(500).json({ success: false, message: 'Server error during Azure login' });
   }
 };
 
