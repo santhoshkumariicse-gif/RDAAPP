@@ -42,15 +42,15 @@ describe('API Integration Tests - Authentication & CRUD', () => {
     assert.ok(Array.isArray(res.body.data), 'Should return an array of drivers');
   });
 
-  test('GET /api/bookings should fail without token', async () => {
-    const res = await request(app).get('/api/bookings');
+  test('GET /api/drivers/my-bookings should fail without token', async () => {
+    const res = await request(app).get('/api/drivers/my-bookings');
     assert.strictEqual(res.status, 401, 'Should require authentication');
   });
 
-  test('GET /api/bookings should pass with valid token', async () => {
+  test('GET /api/drivers/my-bookings should pass with valid token', async () => {
     if (!driverToken) return; // Skip if login failed
     const res = await request(app)
-      .get('/api/bookings')
+      .get('/api/drivers/my-bookings')
       .set('Authorization', `Bearer ${driverToken}`);
     assert.strictEqual(res.status, 200);
     assert.ok(Array.isArray(res.body.data));
