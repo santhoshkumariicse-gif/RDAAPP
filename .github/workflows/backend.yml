@@ -1,0 +1,147 @@
+name: Backend Azure Functions Deploy
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "backend/**"
+      - "scripts/build-function-artifact.ps1"
+      - "scripts/prepare-azure-package.ps1"
+      - ".github/workflows/backend.yml"
+  workflow_dispatch:
+
+env:
+  AZURE_FUNCTIONAPP_NAME: lorrybook-func-linux-16062
+  AZURE_RESOURCE_GROUP: lorrybook-student-rg
+
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Run backend unit tests
+        working-directory: backend
+        run: npm test
+
+      - name: Build flat function package
+        shell: pwsh
+        run: ./scripts/build-function-artifact.ps1
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Configure Function App settings
+        uses: azure/cli@v2
+        with:
+          inlineScript: |
+            KV="${{ secrets.AZURE_KEYVAULT_NAME || secrets.KEYVAULT_NAME }}"
+            APP="${{ secrets.FUNCTION_APP_NAME || env.AZURE_FUNCTIONAPP_NAME }}"
+            RG="${{ secrets.AZURE_RESOURCE_GROUP || env.AZURE_RESOURCE_GROUP }}"
+
+            az functionapp config appsettings set \
+              --name "$APP" --resource-group "$RG" \
+              --settings \
+                FUNCTIONS_WORKER_RUNTIME=node \
+                FUNCTIONS_EXTENSION_VERSION=~4 \
+                WEBSITE_NODE_DEFAULT_VERSION=~22 \
+                NODE_ENV=production \
+                SCM_DO_BUILD_DURING_DEPLOYMENT=false \
+                WEBSITE_RUN_FROM_PACKAGE=0 \
+                ALLOW_START_WITHOUT_DB=true \
+                JWT_SECRET="${{ secrets.JWT_SECRET || 'ci-deploy-jwt-secret-minimum-32-chars-long' }}" \
+                ADMIN_EMAIL="${{ secrets.ADMIN_EMAIL || 'admin@lorrybook.com' }}" \
+                ADMIN_PASSWORD="${{ secrets.ADMIN_PASSWORD || 'ChangeMe123!' }}" \
+                CLIENT_URLS="${{ secrets.CLIENT_URLS || 'https://blue-desert-01df1c800.7.azurestaticapps.net' }}"
+
+            if [ -n "$KV" ]; then
+              az functionapp config appsettings set \
+                --name "$APP" --resource-group "$RG" \
+                --settings \
+                  "DATABASE_URL=@Microsoft.KeyVault(SecretUri=https://${KV}.vault.azure.net/secrets/cosmos-connection-string)" \
+                  "DIRECT_URL=@Microsoft.KeyVault(SecretUri=https://${KV}.vault.azure.net/secrets/cosmos-connection-string)" \
+                  "ENTRA_CLIENT_ID=@Microsoft.KeyVault(SecretUri=https://${KV}.vault.azure.net/secrets/entra-client-id)" \
+                  "ENTRA_TENANT_ID=@Microsoft.KeyVault(SecretUri=https://${KV}.vault.azure.net/secrets/entra-tenant-id)" || true
+            fi
+
+      - name: Deploy function package
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ secrets.FUNCTION_APP_NAME || env.AZURE_FUNCTIONAPP_NAME }}
+          package: artifacts/function-package
+          respect-funcignore: true
+          scm-do-build-during-deployment: false
+
+      - name: Smoke test health endpoint
+        run: |
+          APP="${{ secrets.FUNCTION_APP_NAME || 'lorrybook-func-linux-16062' }}"
+          URL="https://${APP}.azurewebsites.net/api/health"
+          for i in 1 2 3 4 5; do
+            if curl -sf "$URL"; then exit 0; fi
+            echo "Retry $i..."
+            sleep 30
+          done
+          echo "Health check failed"
+          exit 1
+
+  configure-alerts:
+    runs-on: ubuntu-latest
+    needs: build-test-deploy
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Create/Update alert rules
+        uses: azure/cli@v2
+        with:
+          inlineScript: |
+            RG="${{ secrets.AZURE_RESOURCE_GROUP || 'lorrybook-student-rg' }}"
+            FUNC_ID="/subscriptions/${{ secrets.AZURE_SUBSCRIPTION_ID }}/resourceGroups/${RG}/providers/Microsoft.Web/sites/${{ secrets.FUNCTION_APP_NAME || 'lorrybook-func-linux-16062' }}"
+
+            az monitor metrics alert create \
+              --name "lorrybook-failed-requests" \
+              --resource-group "$RG" \
+              --scopes "$FUNC_ID" \
+              --condition "total Http5xx > 5" \
+              --window-size 5m --evaluation-frequency 5m --severity 2 \
+              --description "Spike in failed requests" || true
+
+            az monitor metrics alert create \
+              --name "lorrybook-auth-errors" \
+              --resource-group "$RG" \
+              --scopes "$FUNC_ID" \
+              --condition "total Http4xx > 20" \
+              --window-size 5m --evaluation-frequency 5m --severity 2 \
+              --description "Auth error spike" || true
+
+            az monitor metrics alert create \
+              --name "lorrybook-memory-spike" \
+              --resource-group "$RG" \
+              --scopes "$FUNC_ID" \
+              --condition "avg MemoryWorkingSet > 500000000" \
+              --window-size 5m --evaluation-frequency 5m --severity 3 \
+              --description "Memory spike" || true
