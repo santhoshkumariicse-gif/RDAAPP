@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+
+# Public SEO pages
+Allow: /terms
+Allow: /privacy
+Allow: /drivers
+
+# Private app surfaces
+Disallow: /admin
+Disallow: /driver/
+Disallow: /owner/
+Disallow: /wallet
+Disallow: /bookings/
+
+Sitemap: https://www.lorrybook.app/sitemap.xml

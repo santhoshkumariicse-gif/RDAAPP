@@ -1,0 +1,18 @@
+{
+  "name": "lorry-driver-booking",
+  "version": "1.0.0",
+  "description": "Full-stack lorry driver booking platform",
+  "private": true,
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "seed": "cd backend && npm run seed",
+    
+    "test:backend": "cd backend && npm test",
+    "test:api": "powershell -ExecutionPolicy Bypass -File scripts/run-api-tests.ps1",
+    "test:android:unit": "cd frontend/android && gradlew.bat test",
+    "build:apk": "powershell -ExecutionPolicy Bypass -File scripts/build-apk.ps1",
+    "build:mobile": "cd frontend && npm run build:mobile"
+  }
+}

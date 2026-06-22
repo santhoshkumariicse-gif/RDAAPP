@@ -1,0 +1,7 @@
+tunnel: lorrybook-backend
+credentials-file: C:\path\to\lorrybook-backend.json
+
+ingress:
+  - hostname: api.yourdomain.example
+    service: http://localhost:5002
+  - service: http_status:404

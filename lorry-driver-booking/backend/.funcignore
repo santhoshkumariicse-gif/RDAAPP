@@ -1,0 +1,10 @@
+.git*
+.vscode
+local.settings.json
+test
+tests
+*.md
+.env
+.env.*
+uploads
+node_modules/.cache
