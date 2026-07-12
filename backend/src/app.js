@@ -38,8 +38,13 @@ function createApp() {
 
       callback(null, {
         origin(origin, originCallback) {
+          // Allow same-server requests (supertest, server-to-server, mobile native)
           if (!origin) {
-            if (allowNoOrigin || process.env.NODE_ENV === 'development') {
+            if (
+              allowNoOrigin ||
+              process.env.NODE_ENV === 'development' ||
+              process.env.NODE_ENV === 'test'
+            ) {
               return originCallback(null, true);
             }
             return originCallback(new Error('CORS policy blocked requests without an origin'));
