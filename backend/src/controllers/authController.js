@@ -188,6 +188,7 @@ exports.login = async (req, res) => {
 
     if (!user || !isMatch) {
       if (user) {
+        req.user = { id: user.id };
         logAudit(req, 'FAILED_LOGIN', 'USER', {
           email,
           reason: 'Invalid credentials',
@@ -216,6 +217,7 @@ exports.login = async (req, res) => {
     const token = signToken(user.id);
     const userOut = { _id: user.id, id: user.id, name: user.name, email: user.email, role: user.role };
 
+    req.user = { id: user.id };
     logAudit(req, 'LOGIN', 'USER', {
       email: user.email,
       role: user.role,
