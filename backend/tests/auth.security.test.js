@@ -173,11 +173,20 @@ let app, request;
 describe('API Integration Tests - Auth & Security', () => {
   before(async () => {
     try {
-      app = require('../src/server');
+      // Use createApp() so supertest handles the port internally — no EADDRINUSE
+      const { createApp } = require('../src/app');
+      app = createApp();
       request = supertest(app);
     } catch {
-      // Skip integration tests if server can't connect (CI without DB)
+      // Skip integration tests if app can't be created
     }
+  });
+
+  after(async () => {
+    try {
+      const { prisma } = require('../src/config/database');
+      await prisma.$disconnect();
+    } catch { /* ignore */ }
   });
 
   const testEmail = `test.driver.${Date.now()}@gmail.com`;
