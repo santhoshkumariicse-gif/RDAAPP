@@ -148,4 +148,17 @@ router.post(
   authController.verifyLoginOtp
 );
 
+// POST /api/auth/refresh - Issue new access token from refresh token
+router.post(
+  '/refresh',
+  [
+    body('refreshToken').notEmpty().withMessage('Refresh token is required'),
+  ],
+  validateRequest,
+  authController.refreshToken
+);
+
+// POST /api/auth/revoke - Revoke all sessions for a user (forced logout)
+router.post('/revoke', protect, authController.revokeSessions);
+
 module.exports = router;

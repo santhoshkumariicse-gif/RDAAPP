@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -30,10 +31,11 @@ model User {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
-  driver     Driver?
-  lorryOwner LorryOwner?
-  wallet     Wallet?
-  auditLogs  AuditLog[]
+  driver         Driver?
+  lorryOwner     LorryOwner?
+  wallet         Wallet?
+  auditLogs      AuditLog[]
+  refreshTokens  RefreshToken[]
 }
 
 enum Role {
@@ -242,11 +244,15 @@ model AuditLog {
 }
 
 model Otp {
-  id        String   @id @default(uuid())
-  phone     String   @unique
-  otp       String
-  verified  Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id           String    @id @default(uuid())
+  phone        String    @unique
+  otpHash      String
+  verified     Boolean   @default(false)
+  attempts     Int       @default(0)
+  expiresAt    DateTime
+  lockedUntil  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }
 
 model TokenBlacklist {
@@ -255,4 +261,16 @@ model TokenBlacklist {
   expiresAt DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

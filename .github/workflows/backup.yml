@@ -1,0 +1,35 @@
+name: Nightly Database Backup
+
+on:
+  schedule:
+    - cron: "0 2 * * *"   # 02:00 UTC every day
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: sudo apt-get install -y postgresql-client
+
+      - name: Run pg_dump
+        env:
+          PGPASSWORD: ${{ secrets.NEON_DB_PASSWORD }}
+        run: |
+          mkdir -p backups
+          TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+          pg_dump "${{ secrets.DATABASE_URL }}" \
+            --format=custom \
+            --no-password \
+            -f "backups/rda_backup_${TIMESTAMP}.dump"
+          gzip "backups/rda_backup_${TIMESTAMP}.dump"
+          echo "Backup saved: backups/rda_backup_${TIMESTAMP}.dump.gz"
+
+      - name: Upload backup artifact (30-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: rda-db-backup-${{ github.run_number }}
+          path: backups/*.gz
+          retention-days: 30

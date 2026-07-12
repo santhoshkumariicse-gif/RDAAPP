@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 30
+    },
+    "auditLog": "C:\\Users\\santh\\Downloads\\RDA\\backend\\logs\\.534375699eae99c5471f7fbd0945b43b35de8721-audit.json",
+    "files": [
+        {
+            "date": 1783837774936,
+            "name": "C:\\Users\\santh\\Downloads\\RDA\\backend\\logs\\error-2026-07-12.log",
+            "hash": "35621410de4165786dcf0aade6bb13061eb156c24cde9c27daadd510c86a214e"
+        }
+    ],
+    "hashType": "sha256"
+}

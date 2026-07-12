@@ -6,6 +6,12 @@ const { OAuth2Client } = require('google-auth-library');
 const { prisma } = require('../config/database');
 const notificationService = require('../services/notificationService');
 const { logAudit } = require('../utils/common');
+const logger = require('../utils/logger');
+const {
+  generateAccessToken,
+  generateRefreshToken,
+  verifyRefreshToken,
+} = require('../utils/token');
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -16,11 +22,14 @@ const isAllowedAuthEmail = (email) => {
   return isAllowedGmail(normalized) || (adminEmail && normalized === adminEmail);
 };
 
-// Generate JWT token
-const signToken = (userId) =>
-  jwt.sign({ id: userId }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  });
+// Legacy signToken – kept for backward compatibility within this file
+const signToken = (userId) => generateAccessToken(userId);
+
+/** Persist a refresh token in the DB (30-day expiry). */
+async function saveRefreshToken(userId, token) {
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  await prisma.refreshToken.create({ data: { token, userId, expiresAt } });
+}
 
 const hashPassword = async (password) => {
   return await bcrypt.hash(password, 12);
@@ -214,7 +223,10 @@ exports.login = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Account has been deactivated' });
     }
 
-    const token = signToken(user.id);
+    const accessToken  = generateAccessToken(user.id);
+    const refreshTok   = generateRefreshToken(user.id);
+    await saveRefreshToken(user.id, refreshTok);
+
     const userOut = { _id: user.id, id: user.id, name: user.name, email: user.email, role: user.role };
 
     req.user = { id: user.id };
@@ -223,9 +235,9 @@ exports.login = async (req, res) => {
       role: user.role,
     }, 'MEDIUM');
 
-    return res.status(200).json({ success: true, token, user: userOut });
+    return res.status(200).json({ success: true, token: accessToken, refreshToken: refreshTok, user: userOut });
   } catch (err) {
-    console.error('login error:', err);
+    logger.error('login error', { error: err.message });
     return res.status(500).json({ success: false, message: 'Server error' });
   }
 };
@@ -857,5 +869,54 @@ exports.verifyLoginOtp = async (req, res) => {
     return res.status(500).json({ success: false, message: 'Server error during login verification' });
   }
 };
+/**
+ * POST /api/auth/refresh
+ * Issues a new access token from a valid, non-revoked refresh token.
+ */
+exports.refreshToken = async (req, res) => {
+  const { refreshToken } = req.body;
+  try {
+    let payload;
+    try {
+      payload = verifyRefreshToken(refreshToken);
+    } catch {
+      return res.status(401).json({ success: false, message: 'Invalid or expired refresh token' });
+    }
 
+    // Check DB — token must exist and not be revoked
+    const stored = await prisma.refreshToken.findUnique({ where: { token: refreshToken } });
+    if (!stored || stored.revoked || stored.expiresAt < new Date()) {
+      return res.status(401).json({ success: false, message: 'Refresh token has been revoked or expired' });
+    }
 
+    // Rotate: revoke old, issue new pair
+    await prisma.refreshToken.update({ where: { id: stored.id }, data: { revoked: true } });
+
+    const newAccess  = generateAccessToken(payload.sub);
+    const newRefresh = generateRefreshToken(payload.sub);
+    await saveRefreshToken(payload.sub, newRefresh);
+
+    return res.json({ success: true, token: newAccess, refreshToken: newRefresh });
+  } catch (err) {
+    logger.error('refreshToken error', { error: err.message });
+    return res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+/**
+ * POST /api/auth/revoke
+ * Revokes ALL refresh tokens for the current user (forced logout from all devices).
+ */
+exports.revokeSessions = async (req, res) => {
+  try {
+    await prisma.refreshToken.updateMany({
+      where: { userId: req.user.id, revoked: false },
+      data:  { revoked: true },
+    });
+    logger.info('All sessions revoked', { userId: req.user.id });
+    return res.json({ success: true, message: 'All sessions revoked' });
+  } catch (err) {
+    logger.error('revokeSessions error', { error: err.message });
+    return res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
