@@ -7,20 +7,20 @@ graph TD
         Web[React Static Dashboard]
     end
 
-    subgraph Azure Cloud - Free Tier
-        SWA[Azure Static Web Apps\nFrontend Hosting]
-        AppSvc[Azure App Service F1\nNode.js API]
-        DB[(Azure DB for PostgreSQL\nBurstable B1ms)]
-        Blob[Azure Blob Storage\nAvatars/Docs]
-        AppIns[Application Insights\nLogging]
+    subgraph Cloud Container Tier
+        WebHosting[Nginx Web server\nFrontend Hosting]
+        AppSvc[Node.js Express API\ninside Docker Container]
+        DB[(PostgreSQL Database\nwith PostGIS)]
+        Storage[Cloudinary Storage\nAvatars/Docs]
+        Logger[Winston/Morgan\nLogging]
     end
 
     Mobile -->|HTTPS API Requests| AppSvc
-    Web -->|HTTPS| SWA
-    SWA -->|Proxy / API Requests| AppSvc
+    Web -->|HTTPS| WebHosting
+    WebHosting -->|Proxy / API Requests| AppSvc
     AppSvc -->|Prisma connection pool| DB
-    AppSvc -->|Asset URLs| Blob
-    AppSvc -->|Metrics| AppIns
+    AppSvc -->|Asset Uploads| Storage
+    AppSvc -->|Log Events| Logger
 ```
 
 ## Performance & Testing Reports

@@ -3,11 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { TruckIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
-import { useMsal } from "@azure/msal-react";
-import { loginRequest } from "../authConfig";
 
 export default function Login() {
-  const { login, loginMobile, verifyLoginOtp, azureLogin } = useAuth();
+  const { login, loginMobile, verifyLoginOtp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || null;
@@ -29,23 +27,6 @@ export default function Login() {
   const redirectAfterLogin = (user) => {
     const dest = from || (user.role === 'driver' ? '/driver/dashboard' : user.role === 'owner' ? '/owner/dashboard' : '/admin');
     navigate(dest, { replace: true });
-  };
-
-  const { instance } = useMsal();
-
-  const handleAzureLogin = async () => {
-    setLoading(true);
-    try {
-      const response = await instance.loginPopup(loginRequest);
-      // Pass response.idToken to backend for Entra validation
-      const user = await azureLogin(response.idToken);
-      toast.success(`Azure login success for ${user.name}`);
-      redirectAfterLogin(user);
-    } catch (e) {
-      toast.error(e.response?.data?.message || 'Azure Login failed');
-    } finally {
-      setLoading(false);
-    }
   };
 
   const handleEmailSubmit = async (e) => {

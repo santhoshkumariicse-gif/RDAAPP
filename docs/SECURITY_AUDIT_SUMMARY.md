@@ -28,7 +28,7 @@
 
 - Add npm dependency audit gate in CI (`npm audit --audit-level=high`).
 - Add secret scanning gate (GitHub secret scanning + push protection).
-- Migrate to Entra token validation/JWKS with key rotation support.
+- Rotate JWT secret keys periodically.
 - Encrypt sensitive mobile local data using Android Keystore-backed storage plugin.
 - Turn on R8/ProGuard minification for release and verify mapping retention policy.
 

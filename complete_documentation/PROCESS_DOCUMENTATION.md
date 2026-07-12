@@ -63,9 +63,9 @@ To transition from a development state to a production-ready state, several secu
 - Integrated the keystore into `mobile/android/app/build.gradle.kts` via a `key.properties` configuration file.
 - Enabled ProGuard (`isMinifyEnabled = true`) to obfuscate the Android bytecode and shrink resources.
 
-### 2. Entra ID (Azure AD) Authentication
-- Deprecated the use of static `JWT_SECRET` fallbacks.
-- Refactored `backend/src/middleware/auth.js` to strictly enforce **JWKS (JSON Web Key Set)** token validation against Microsoft Entra ID.
+### 2. Local JWT Authentication
+- Standardized the use of a secure `JWT_SECRET` verification.
+- Refactored `backend/src/middleware/auth.js` to strictly enforce local JWT validation.
 
 ### 3. Vulnerability Patching
 - Executed continuous `npm audit fix --force` processes to resolve High and Critical CVEs in dependencies like `uuid`, `nodemailer`, and `protobufjs`.
@@ -79,7 +79,7 @@ To ensure the platform can scale without incurring exponential infrastructure co
 
 - **Client-Side Compression**: Integrated `flutter_image_compress` into the Flutter app (`ImageUtils.compressImage`). All images are downscaled to a maximum of 1024x1024 pixels at 80% quality *before* being transmitted over the network.
 - **Server-Side Limits**: Configured `multer` in `backend/src/middleware/upload.js` to rigidly reject any incoming files larger than 1MB.
-- **Telemetry Optimization**: Modified Azure App Insights logging inside `backend/host.json` to only emit `Warning` and `Error` logs, preventing excessive billing for standard `Information` telemetry.
+- **Telemetry Optimization**: Standardized Morgan logging levels to minimize verbose production logging outputs.
 
 ---
 
@@ -88,4 +88,4 @@ To ensure the platform can scale without incurring exponential infrastructure co
 As documented in the architecture guidelines, the next phases of scale will introduce:
 1. **PostgreSQL Read Replicas**: To offload heavy dashboard analytical queries from the primary transactional database.
 2. **Redis Caching**: To cache driver geo-locations and session tokens, drastically reducing the query load on PostgreSQL.
-3. **Kubernetes Orchestration**: Splitting the monolithic Express server into microservices (e.g., Auth Service, Booking Service, Notification Service) managed via AKS (Azure Kubernetes Service).
+3. **Kubernetes Orchestration**: Splitting the monolithic Express server into microservices (e.g., Auth Service, Booking Service, Notification Service) managed via a standard Kubernetes cluster.

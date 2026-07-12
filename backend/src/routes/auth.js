@@ -47,16 +47,6 @@ router.post(
   authController.login
 );
 
-// POST /api/auth/azure/login
-router.post(
-  '/azure/login',
-  [
-    body('token').trim().notEmpty().withMessage('Azure token is required')
-  ],
-  validateRequest,
-  authController.azureLogin
-);
-
 // POST /api/auth/forgot-password
 router.post(
   '/forgot-password',

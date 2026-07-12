@@ -73,6 +73,32 @@ function createApp() {
   app.use(express.json({ limit: '10kb' }));
   app.use(express.urlencoded({ extended: true, limit: '10kb' }));
   app.use(sanitizeRequest);
+
+  // Add legacy mongo _id compatibility mapping middleware
+  app.use((req, res, next) => {
+    const originalJson = res.json;
+    res.json = function (body) {
+      const addLegacyIdSupport = (obj) => {
+        if (obj === null || obj === undefined) return obj;
+        if (Array.isArray(obj)) return obj.map(addLegacyIdSupport);
+        if (typeof obj === 'object') {
+          if (obj.id !== undefined && obj._id === undefined) {
+            obj._id = obj.id;
+          }
+          for (const key in obj) {
+            if (Object.prototype.hasOwnProperty.call(obj, key)) {
+              obj[key] = addLegacyIdSupport(obj[key]);
+            }
+          }
+        }
+        return obj;
+      };
+      const processed = addLegacyIdSupport(body);
+      return originalJson.call(this, processed);
+    };
+    next();
+  });
+
   app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
   if (process.env.NODE_ENV === 'development') {
@@ -81,9 +107,8 @@ function createApp() {
 
   app.use('/api/auth', authLimiter, authRoutes);
   
-  // Cache public endpoints for 5 minutes to reduce DB load
-  const cache = apicache.middleware;
-  app.use('/api/drivers', cache('5 minutes'), driverRoutes);
+  // Cache public endpoints to reduce DB load (configured per-route in drivers.js)
+  app.use('/api/drivers', driverRoutes);
   app.use('/api/owners', ownerRoutes);
   app.use('/api/bookings', bookingRoutes);
   app.use('/api/admin', adminRoutes);

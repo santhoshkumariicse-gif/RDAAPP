@@ -12,27 +12,19 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-import { MsalProvider } from "@azure/msal-react";
-import { msalInstance } from "./authConfig";
-
-// Initialize the MSAL instance before rendering
-msalInstance.initialize().then(() => {
-  ReactDOM.createRoot(document.getElementById('root')).render(
-    <React.StrictMode>
-      <MsalProvider instance={msalInstance}>
-        <BrowserRouter>
-          <AuthProvider>
-            <App />
-            <Toaster
-              position="top-right"
-              toastOptions={{
-                duration: 4000,
-                style: { borderRadius: '8px', fontSize: '14px' },
-              }}
-            />
-          </AuthProvider>
-        </BrowserRouter>
-      </MsalProvider>
-    </React.StrictMode>
-  );
-});
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <BrowserRouter>
+      <AuthProvider>
+        <App />
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 4000,
+            style: { borderRadius: '8px', fontSize: '14px' },
+          }}
+        />
+      </AuthProvider>
+    </BrowserRouter>
+  </React.StrictMode>
+);

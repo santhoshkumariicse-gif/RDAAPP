@@ -10,12 +10,11 @@ keytool -genkey -v -keystore release.keystore -alias upload -keyalg RSA -keysize
 ```
 Update `key.properties` with your chosen passwords.
 
-## 2. Authentication (Entra ID)
-The backend now strictly enforces Entra ID token validation using the JWKS endpoint, completely replacing static `JWT_SECRET` verification. The static fallbacks have been removed.
+## 2. Authentication (JWT)
+The backend enforces local JWT token validation using a secure `JWT_SECRET` signature, providing role-based access control for owners, drivers, and admins.
 
 **Required Environment Variables (Backend)**
-- `ENTRA_TENANT_ID`: Your Azure AD Tenant ID (or 'common').
-- `ENTRA_CLIENT_ID`: The Application Client ID from Entra.
+- `JWT_SECRET`: A secure cryptographically random string (at least 32 characters long).
 
 ## 3. Dependency Management
 - `flutter_secure_storage` is used for storing tokens securely on the device instead of standard SharedPreferences.

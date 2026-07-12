@@ -42,7 +42,7 @@ export default function NetworkConfig() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="rounded-[32px] p-6 md:p-10 glass-panel premium-border" style={{ background: 'rgba(12,0,5,0.8)' }}>
         <p className="text-xs uppercase tracking-[0.24em] font-black mb-3" style={{ color: '#ff6b86' }}>Backend setup</p>
-        <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight mb-4">Point the app at your Azure backend</h1>
+        <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight mb-4">Point the app at your cloud backend</h1>
         <p className="text-sm md:text-base mb-8" style={{ color: 'rgba(255,220,228,0.75)' }}>
           The APK can be installed successfully, but it still needs a reachable API URL to load bookings, drivers, wallets, and live updates.
           Enter the public endpoint here and the app will remember it on this device.

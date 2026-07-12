@@ -6,24 +6,28 @@
 flowchart TB
   subgraph clients [Clients]
     Flutter[Flutter App - Riverpod]
+    React[React Web / Capacitor]
   end
 
-  subgraph azure [Azure Cloud]
-    AppService[App Service - Node.js API]
-    PG[(PostgreSQL Flexible + PostGIS)]
-    Monitor[Azure Monitor / App Insights]
+  subgraph hosting [Cloud Hosting - Docker / VPS]
+    AppService[Node.js Express API]
+    PG[(PostgreSQL Database)]
+    Monitor[Winston / Morgan Logger]
     Redis[(Redis Cache - optional scale)]
   end
 
   subgraph external [External Services]
     FCM[Firebase Cloud Messaging]
     Cloudinary[Cloudinary CDN]
+    Gemini[Google Gemini AI]
   end
 
-  Flutter -->|HTTPS REST + WSS| AppService
+  Flutter -->|HTTPS REST / WebSockets| AppService
+  React -->|HTTPS REST / WebSockets| AppService
   AppService --> PG
   AppService --> FCM
   AppService --> Cloudinary
+  AppService --> Gemini
   AppService --> Monitor
   AppService -.-> Redis
 ```
@@ -33,22 +37,23 @@ flowchart TB
 | Component | Technology | Responsibility |
 |-----------|------------|----------------|
 | Mobile app | Flutter 3.x, Riverpod | Role-based UI, GPS, push token registration |
-| API | Express.js, JWT, RBAC | REST + WebSocket tracking |
-| Database | PostgreSQL 16 + PostGIS | Users, loads, dispatches, geo indexes |
-| Media | Cloudinary | Proof-of-delivery, profile images |
-| Push | Firebase Admin SDK | Dispatch alerts |
-| CI/CD | GitHub Actions | Test, build Flutter, deploy API, migrate DB |
-| Hosting | Azure App Service | Auto-scale, SSL, env config |
+| Web Dashboard | React 18, Vite, Tailwind | Management interface for lorry owners and admins |
+| API | Express.js, JWT, RBAC | REST + WebSockets location tracking |
+| Database | PostgreSQL 16 | Users, bookings, lorries, transaction logs |
+| Media | Cloudinary / Local Directory | Profile photos, registration docs |
+| Push | Firebase Admin SDK | Dispatch and booking alerts |
+| Chatbot | Google Gemini AI | Dynamic customer support |
+| CI/CD | GitHub Actions | Test validation and Flutter builds |
+| Hosting | Docker / VPS | Stateless container deployment |
 
 ## HA & Scalability Notes
 
-- **App Service**: 2+ instances behind load balancer; sticky sessions optional for WebSocket (or Azure SignalR later).
-- **PostgreSQL**: Zone-redundant flexible server in Phase 1. Phase 2 introduces Read Replicas to offload heavy reporting/analytical queries from the primary DB.
-- **Future Caching (Phase 2)**: Redis will be integrated for session management, fast role lookups, and geospatial caching for driver locations to reduce database load.
-- **Future orchestration**: Kubernetes for microservice split per scaling roadmap.
+- **App Service**: Multiple container instances behind a standard load balancer.
+- **PostgreSQL**: Managed PostgreSQL deployment with zone redundancy or regular automated backups.
+- **Caching**: Redis can be integrated for fast role lookups, session management, and caching.
 
 ## Security Boundaries
 
-- All client traffic over TLS 1.2+
-- Secrets in Azure Key Vault / App Service configuration (never in repo)
-- Network: App Service → Postgres via private link in production
+- All client traffic encrypted over TLS (HTTPS/WSS).
+- Secret variables read strictly from environment configuration or secure vaults (never hardcoded in source).
+- Firewall rules configured to only allow application containers to communicate with PostgreSQL.

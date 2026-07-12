@@ -42,17 +42,6 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
-  const azureLogin = useCallback(async (token) => {
-    const { data } = await api.post('/auth/azure/login', { token });
-    localStorage.setItem('token', data.token);
-    api.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
-    setUser(data.user);
-    const meRes = await api.get('/auth/me');
-    setProfile(meRes.data.profile);
-    socketService.connect(data.user.id);
-    return data.user;
-  }, []);
-
   const register = useCallback(async (payload) => {
     const { data } = await api.post('/auth/register', payload);
     return data;
@@ -107,7 +96,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, login, azureLogin, register, registerMobile, verifyOtp, loginMobile, verifyLoginOtp, logout, refreshProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, login, register, registerMobile, verifyOtp, loginMobile, verifyLoginOtp, logout, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

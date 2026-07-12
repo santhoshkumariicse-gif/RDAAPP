@@ -2,15 +2,15 @@
 
 ## Weekly
 
-- Review Azure Monitor alerts and error rates
+- Review application server logs and error rates
 - Check dependency audit: `npm audit` in `backend/`, `flutter pub outdated` in `mobile/`
 - Verify backup snapshots completed (see backup doc)
 
 ## Monthly
 
-- Apply security patches to App Service runtime
-- Rotate JWT secrets via Key Vault (staged: issue new secrets, deploy, revoke old)
-- Review suspended users and audit logs (`GET /api/admin/audit-logs`)
+- Apply security patches to Docker container base images
+- Rotate JWT secrets in the server configuration (staged: issue new secrets, deploy, revoke old)
+- Review suspended users and audit logs (`GET /api/admin/all-data`)
 
 ## Automated dependency updates
 
@@ -31,9 +31,9 @@ updates:
 ## Incident management
 
 1. **Detect** — Alert fires or user report
-2. **Triage** — Check `/api/health`, App Insights, Postgres metrics
-3. **Mitigate** — Scale App Service, rollback deployment slot
-4. **Resolve** — Hotfix branch → CI → deploy
+2. **Triage** — Check `/api/health`, Winston/Morgan logs, Postgres metrics
+3. **Mitigate** — Scale containers, rollback deployment image
+4. **Resolve** — Hotfix branch $\rightarrow$ CI $\rightarrow$ deploy
 5. **Post-mortem** — Document root cause within 48h
 
 ## Vulnerability scanning

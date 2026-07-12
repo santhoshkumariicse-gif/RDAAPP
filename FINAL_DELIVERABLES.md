@@ -190,7 +190,7 @@ flutter test integration_test/booking_flow_test.dart
 
 ### Architecture Documentation
 - **File:** `docs/01-03-*.md` (existing project docs)
-- **Related:** Azure deployment, monitoring, scaling roadmap
+- **Related:** Docker deployment, logging, scaling roadmap
 - **Status:** ✅ Integrated with project
 
 ---

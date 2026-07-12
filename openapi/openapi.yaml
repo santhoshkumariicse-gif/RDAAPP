@@ -6,11 +6,11 @@ info:
 servers:
   - url: http://localhost:3000/api
     description: Local development
-  - url: https://{appName}.azurewebsites.net/api
-    description: Azure App Service
+  - url: https://{host}/api
+    description: Production API Server
     variables:
-      appName:
-        default: loadmatch-api
+      host:
+        default: api.rda-logistics.com
 paths:
   /health:
     get:

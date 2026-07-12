@@ -1,13 +1,18 @@
 const rateLimit = require('express-rate-limit');
 
 // General API rate limiting
-const createLimiter = (windowMs, max, message) => rateLimit({
-  windowMs,
-  max,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { success: false, message },
-});
+const createLimiter = (windowMs, max, message) => {
+  if (process.env.NODE_ENV === 'development') {
+    return (req, res, next) => next();
+  }
+  return rateLimit({
+    windowMs,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message },
+  });
+};
 
 // Auth endpoints - stricter limits
 const authLimiter = createLimiter(

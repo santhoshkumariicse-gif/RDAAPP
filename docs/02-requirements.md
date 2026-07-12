@@ -39,10 +39,10 @@
 | Category | Requirement |
 |----------|-------------|
 | **Performance** | API p95 &lt; 500ms for read; location ingest &lt; 200ms |
-| **Scalability** | Horizontal scale on Azure App Service; Redis-ready caching layer |
+| **Scalability** | Horizontal scale on Docker / cloud containers; Redis-ready caching layer |
 | **Security** | HTTPS, bcrypt passwords, JWT expiry, rate limiting, SQL parameterization |
-| **Availability** | Multi-instance App Service; PostgreSQL Flexible Server with HA option |
-| **Observability** | Structured JSON logs, health checks, Azure Monitor integration |
+| **Availability** | Multi-instance deployment; PostgreSQL Server with HA option |
+| **Observability** | Structured JSON logs, health checks, centralized logging integration |
 | **Mobile** | Flutter iOS/Android; offline-tolerant UI with retry |
 | **Geo** | PostGIS `geography` type; spatial indexes on pickup points |
 | **Compliance** | Audit log for sensitive actions; PII minimization in logs |
@@ -52,8 +52,6 @@
 - **PostgreSQL + PostGIS** — primary datastore and geo queries
 - **Firebase Cloud Messaging** — push notifications
 - **Cloudinary** — document/image uploads (POD, license scans)
-- **Azure App Service** — API hosting
-- **Azure Database for PostgreSQL** — managed Postgres
 
 ## User Stories (Sample)
 

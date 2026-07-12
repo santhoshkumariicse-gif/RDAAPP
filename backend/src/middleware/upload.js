@@ -2,7 +2,7 @@ const multer = require('multer');
 const path = require('path');
 const fileType = require('file-type');
 
-// Use memory storage for Azure Blob uploads
+// Use memory storage for file uploads
 const storage = multer.memoryStorage();
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);

@@ -9,7 +9,7 @@ This platform has been successfully migrated to the modern **Bookings Architectu
 - **Drivers**: View their assigned bookings in the `DriverHomeScreen`. They can update their booking lifecycle (`Pending` -> `Confirmed` -> `In Progress` -> `Completed`) using the action buttons.
 
 ## Tech Stack
-- **Backend**: Node.js, Express, Prisma ORM (PostgreSQL), Entra ID authentication.
+- **Backend**: Node.js, Express, Prisma ORM (PostgreSQL), JWT authentication.
 - **Frontend**: React 18, Vite, TailwindCSS.
 - **Mobile**: Flutter 3+, Riverpod State Management, Dio.
 

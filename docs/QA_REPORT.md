@@ -61,7 +61,7 @@ The project is a **mature full-stack application** with JWT auth, role-based das
 | Environment | Ready? |
 |-------------|--------|
 | Local dev / demo | **Yes** |
-| Staging (Azure PG + tunnel) | **Yes**, with env secrets |
+| Staging (PostgreSQL + tunnel) | **Yes**, with env secrets |
 | Play Store production | **No** until release signing + security review |
 
 ---
