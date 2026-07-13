@@ -6,12 +6,21 @@ const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const apicache = require('apicache');
 
+const logger = require('./utils/logger');
+if (process.env.NODE_ENV !== 'test') {
+  console.log = (...args) => logger.info(args.map(a => typeof a === 'object' ? JSON.stringify(a) : a).join(' '));
+  console.warn = (...args) => logger.warn(args.map(a => typeof a === 'object' ? JSON.stringify(a) : a).join(' '));
+  console.error = (...args) => logger.error(args.map(a => typeof a === 'object' ? JSON.stringify(a) : a).join(' '));
+}
+
 const { prisma } = require('./config/database');
 const errorHandler = require('./middleware/errorHandler');
 const { sanitizeRequest, securityHeaders } = require('./middleware/security');
 const { authLimiter, chatLimiter } = require('./middleware/rateLimit');
 
 const authRoutes = require('./routes/auth');
+const { protect } = require('./middleware/auth');
+const authController = require('./controllers/authController');
 const driverRoutes = require('./routes/drivers');
 const ownerRoutes = require('./routes/owners');
 const bookingRoutes = require('./routes/bookings');
@@ -111,6 +120,7 @@ function createApp() {
   }
 
   app.use('/api/auth', authLimiter, authRoutes);
+  app.post('/api/notifications/devices', protect, authController.registerDeviceToken);
   
   // Cache public endpoints to reduce DB load (configured per-route in drivers.js)
   app.use('/api/drivers', driverRoutes);

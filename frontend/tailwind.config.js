@@ -4,6 +4,26 @@ export default {
   theme: {
     extend: {
       colors: {
+        // 60-30-10 Semantic Colors
+        dominant: {
+          bg: '#080b10',          // 60% - base canvas background
+          slab: '#0d1018',        // 60% - structural panel slab
+          darker: '#06080d',      // 60% - darker backdrop
+        },
+        secondary: {
+          panel: 'rgba(30, 0, 10, 0.55)', // 30% - card/panel backgrounds
+          border: 'rgba(255, 60, 90, 0.18)', // 30% - borders
+          text: '#f8eaed',        // 30% - primary body text
+          muted: 'rgba(255, 200, 215, 0.65)', // 30% - muted text
+          input: 'rgba(255, 255, 255, 0.13)', // 30% - inputs
+        },
+        accent: {
+          DEFAULT: '#ff1a44',     // 10% - primary CTA/accent (crimson)
+          hover: '#ff0530',       // 10% - hover states
+          dark: '#a80028',        // 10% - darker accent state
+          light: '#ffb3bf',       // 10% - light accent tint
+          shadow: 'rgba(200, 0, 50, 0.4)', // Accent shadow (10%)
+        },
         // Rustic Radiance palette
         primary: {
           50:  '#fdf2f4',

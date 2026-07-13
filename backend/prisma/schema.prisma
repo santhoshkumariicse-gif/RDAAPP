@@ -36,6 +36,7 @@ model User {
   wallet         Wallet?
   auditLogs      AuditLog[]
   refreshTokens  RefreshToken[]
+  deviceTokens   DeviceToken[]
 }
 
 enum Role {
@@ -246,7 +247,7 @@ model AuditLog {
 model Otp {
   id           String    @id @default(uuid())
   phone        String    @unique
-  otpHash      String
+  hashedOtp    String
   verified     Boolean   @default(false)
   attempts     Int       @default(0)
   expiresAt    DateTime
@@ -270,6 +271,17 @@ model RefreshToken {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model DeviceToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fcmToken  String   @unique
+  platform  String
   createdAt DateTime @default(now())
 
   @@index([userId])
