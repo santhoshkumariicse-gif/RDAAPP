@@ -6,21 +6,13 @@ const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const apicache = require('apicache');
 
-const logger = require('./utils/logger');
-if (process.env.NODE_ENV !== 'test') {
-  console.log = (...args) => logger.info(args.map(a => typeof a === 'object' ? JSON.stringify(a) : a).join(' '));
-  console.warn = (...args) => logger.warn(args.map(a => typeof a === 'object' ? JSON.stringify(a) : a).join(' '));
-  console.error = (...args) => logger.error(args.map(a => typeof a === 'object' ? JSON.stringify(a) : a).join(' '));
-}
-
 const { prisma } = require('./config/database');
+const { getRedisClient } = require('./config/redis');
 const errorHandler = require('./middleware/errorHandler');
 const { sanitizeRequest, securityHeaders } = require('./middleware/security');
 const { authLimiter, chatLimiter } = require('./middleware/rateLimit');
 
 const authRoutes = require('./routes/auth');
-const { protect } = require('./middleware/auth');
-const authController = require('./controllers/authController');
 const driverRoutes = require('./routes/drivers');
 const ownerRoutes = require('./routes/owners');
 const bookingRoutes = require('./routes/bookings');
@@ -30,6 +22,7 @@ const chatRoutes = require('./routes/chat');
 const paymentRoutes = require('./routes/payment');
 
 function createApp() {
+
   const app = express();
   app.disable('x-powered-by');
 
@@ -37,6 +30,14 @@ function createApp() {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+
+  // Allow any Vercel deployment and Render sub-domains in production
+  const isAllowedDynamicOrigin = (origin) => {
+    if (!origin) return false;
+    if (/\.vercel\.app$/.test(origin)) return true;
+    if (/\.onrender\.com$/.test(origin)) return true;
+    return false;
+  };
 
   app.use(helmet());
   app.use(securityHeaders);
@@ -59,7 +60,7 @@ function createApp() {
             return originCallback(new Error('CORS policy blocked requests without an origin'));
           }
 
-          if (allowedOrigins.includes(origin)) {
+          if (allowedOrigins.includes(origin) || isAllowedDynamicOrigin(origin)) {
             return originCallback(null, true);
           }
 
@@ -120,7 +121,6 @@ function createApp() {
   }
 
   app.use('/api/auth', authLimiter, authRoutes);
-  app.post('/api/notifications/devices', protect, authController.registerDeviceToken);
   
   // Cache public endpoints to reduce DB load (configured per-route in drivers.js)
   app.use('/api/drivers', driverRoutes);
@@ -132,12 +132,70 @@ function createApp() {
   app.use('/api/payment', paymentRoutes);
 
   app.get('/api/health', async (_req, res) => {
+
+    let dbStatus = 'disconnected';
+    let redisStatus = 'disabled';
+
     try {
       await prisma.$queryRaw`SELECT 1`;
-      return res.json({ status: 'ok', timestamp: new Date(), db: 'connected' });
-    } catch (_err) {
-      return res.status(503).json({ status: 'degraded', timestamp: new Date(), db: 'disconnected' });
+      dbStatus = 'connected';
+    } catch (_err) {}
+
+    const redis = getRedisClient();
+    if (redis) {
+      redisStatus = redis.isOpen ? 'connected' : 'disconnected';
     }
+
+    const isHealthy = dbStatus === 'connected';
+    return res.status(isHealthy ? 200 : 503).json({
+      status: isHealthy ? 'ok' : 'degraded',
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+      db: dbStatus,
+      redis: redisStatus,
+      memory: process.memoryUsage(),
+    });
+  });
+
+  // ─── Kubernetes Probes (Phase 39 Stability Engineering) ───────────────────────────
+  // Liveness Probe: Verifies process responsiveness and memory limits
+  app.get('/api/health/live', (_req, res) => {
+    const memory = process.memoryUsage();
+    const heapRatio = memory.heapUsed / memory.heapTotal;
+    const isAlive = heapRatio < 0.95;
+    return res.status(isAlive ? 200 : 500).json({
+      status: isAlive ? 'alive' : 'unhealthy',
+      uptime: process.uptime(),
+      heapRatio: Number(heapRatio.toFixed(3)),
+    });
+  });
+
+  // Readiness Probe: Verifies PostgreSQL and Redis connectivity for traffic routing
+  app.get('/api/health/ready', async (_req, res) => {
+    let dbConnected = false;
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      dbConnected = true;
+    } catch (_err) {}
+
+    const redis = getRedisClient();
+    const redisConnected = redis ? redis.isOpen : true; // optional if redis not enabled
+
+    const ready = dbConnected && redisConnected;
+    return res.status(ready ? 200 : 503).json({
+      status: ready ? 'ready' : 'not_ready',
+      database: dbConnected ? 'connected' : 'disconnected',
+      redis: redis ? (redis.isOpen ? 'connected' : 'disconnected') : 'disabled',
+    });
+  });
+
+  // Startup Probe: Verifies initialization completeness
+  app.get('/api/health/startup', (_req, res) => {
+    return res.json({
+      status: 'started',
+      timestamp: new Date().toISOString(),
+      nodeEnv: process.env.NODE_ENV || 'development',
+    });
   });
 
   app.use((_req, res) => {
