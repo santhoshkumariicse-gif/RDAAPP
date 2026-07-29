@@ -1,0 +1,53 @@
+services:
+  - type: web
+    name: lorrybook-backend
+    runtime: node
+    region: singapore
+    rootDir: backend
+    buildCommand: npm install && npx prisma generate && npx prisma db push --skip-generate
+    startCommand: node src/server.js
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        value: LorryBook2026ProductionJWTSecretKeyThatIsAtLeast32Characters
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: ADMIN_EMAIL
+        value: admin@lorrybook.com
+      - key: ADMIN_PASSWORD
+        value: ChangeMe123!
+      - key: CLIENT_URL
+        sync: false
+      - key: CLIENT_URLS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        value: mock-google-client-id
+      - key: RAZORPAY_KEY_ID
+        value: mock-razorpay-key-id
+      - key: RAZORPAY_KEY_SECRET
+        value: mock-razorpay-key-secret
+      - key: RAZORPAY_WEBHOOK_SECRET
+        value: mock-razorpay-webhook-secret
+      - key: GEMINI_API_KEY
+        value: mock-gemini-api-key
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_USER
+        value: mock@gmail.com
+      - key: SMTP_PASS
+        value: mock_password
+      - key: USE_HTTPS
+        value: false
+      - key: ALLOW_START_WITHOUT_DB
+        value: false
+      - key: PORT
+        value: 10000
