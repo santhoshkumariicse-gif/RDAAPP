@@ -47,13 +47,20 @@ The support email is support@rda.com and phone is 1-800-RDA-HELP.`;
         
         contents.push({ role: 'user', parts: [{ text: message }] });
 
+        if (message.length > 2000) {
+            return res.status(400).json({ success: false, message: 'Message exceeds maximum length of 2000 characters' });
+        }
+
+        const modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
         const response = await ai.models.generateContent({
-            model: 'gemini-1.5-flash',
+            model: modelName,
             contents: contents,
             config: {
                 systemInstruction: systemInstruction,
             }
         });
+
 
         res.json({
             success: true,

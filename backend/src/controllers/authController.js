@@ -25,8 +25,6 @@ const isAllowedAuthEmail = (email) => {
 // Legacy signToken – kept for backward compatibility within this file
 const signToken = (userId) => generateAccessToken(userId);
 
-const hashOtp = (otp) => crypto.createHash('sha256').update(otp).digest('hex');
-
 /** Persist a refresh token in the DB (30-day expiry). */
 async function saveRefreshToken(userId, token) {
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
@@ -304,11 +302,6 @@ exports.changePassword = async (req, res) => {
       data: { password: hashedPassword }
     });
 
-    await prisma.refreshToken.updateMany({
-      where: { userId: req.user.id, revoked: false },
-      data: { revoked: true }
-    }).catch(() => {});
-
     await prisma.auditLog.create({
       data: {
         userId: req.user.id,
@@ -425,11 +418,6 @@ exports.resetPassword = async (req, res) => {
         resetPasswordExpire: null
       }
     });
-
-    await prisma.refreshToken.updateMany({
-      where: { userId: user.id, revoked: false },
-      data: { revoked: true }
-    }).catch(() => {});
 
     return res.status(200).json({ success: true, message: 'Password reset successful. You can now sign in.' });
   } catch (err) {
@@ -553,22 +541,7 @@ exports.logout = async (req, res) => {
       const expiresAt = decoded ? new Date(decoded.exp * 1000) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
       await prisma.tokenBlacklist.create({ data: { token, expiresAt } })
-        .catch(e => logger.error("Blacklist error", { error: e.message }));
-    }
-
-    const { refreshToken } = req.body;
-    if (refreshToken) {
-      await prisma.refreshToken.update({
-        where: { token: refreshToken },
-        data: { revoked: true }
-      }).catch(() => {});
-    }
-
-    if (req.user?.id) {
-      await prisma.refreshToken.updateMany({
-        where: { userId: req.user.id, revoked: false },
-        data: { revoked: true }
-      }).catch(() => {});
+        .catch(e => console.error("Blacklist error:", e));
     }
 
     await prisma.auditLog.create({
@@ -678,30 +651,14 @@ exports.registerMobile = async (req, res) => {
       return res.status(409).json({ success: false, message: 'Mobile number is already registered' });
     }
 
-    // Lockout & cool-down checks
-    const existingOtp = await prisma.otp.findUnique({ where: { phone } });
-    if (existingOtp) {
-      if (existingOtp.lockedUntil && existingOtp.lockedUntil > new Date()) {
-        const remainingTime = Math.ceil((existingOtp.lockedUntil.getTime() - Date.now()) / (60 * 1000));
-        return res.status(429).json({ success: false, message: `Too many failed attempts. Try again in ${remainingTime} minutes.` });
-      }
-      const timeSinceLastOtp = Date.now() - new Date(existingOtp.updatedAt).getTime();
-      if (timeSinceLastOtp < 60 * 1000) {
-        const waitSeconds = Math.ceil((60 * 1000 - timeSinceLastOtp) / 1000);
-        return res.status(429).json({ success: false, message: `Please wait ${waitSeconds} seconds before requesting a new OTP.` });
-      }
-    }
-
-    // Generate cryptographically secure 6-digit OTP
-    const otp = crypto.randomInt(100000, 999999).toString();
-    const hashedOtp = hashOtp(otp);
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes expiry
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     // Store OTP in DB
     await prisma.otp.upsert({
       where: { phone },
-      update: { hashedOtp, verified: false, attempts: 0, expiresAt, lockedUntil: null, updatedAt: new Date() },
-      create: { phone, hashedOtp, verified: false, expiresAt }
+      update: { otp, verified: false, createdAt: new Date() },
+      create: { phone, otp, verified: false }
     });
 
     console.log(`[OTP] Generated OTP for ${phone}: ${otp}`);
@@ -734,51 +691,14 @@ exports.verifyOtp = async (req, res) => {
       where: { phone }
     });
 
-    if (!otpRecord) {
+    if (!otpRecord || otpRecord.otp !== otp) {
       return res.status(400).json({ success: false, message: 'Invalid or expired OTP' });
     }
 
-    // Check if locked out
-    if (otpRecord.lockedUntil && otpRecord.lockedUntil > new Date()) {
-      const remainingTime = Math.ceil((otpRecord.lockedUntil.getTime() - Date.now()) / (60 * 1000));
-      return res.status(429).json({ success: false, message: `Too many failed attempts. Try again in ${remainingTime} minutes.` });
-    }
-
-    // Check if expired
-    if (otpRecord.expiresAt < new Date()) {
+    // Verify time limit (10 minutes)
+    const elapsed = Date.now() - new Date(otpRecord.createdAt).getTime();
+    if (elapsed > 10 * 60 * 1000) {
       return res.status(400).json({ success: false, message: 'OTP has expired' });
-    }
-
-    // Check if attempts exceeded
-    if (otpRecord.attempts >= 5) {
-      const lockedUntil = new Date(Date.now() + 15 * 60 * 1000);
-      await prisma.otp.update({
-        where: { phone },
-        data: { lockedUntil }
-      });
-      return res.status(429).json({ success: false, message: 'Too many verification attempts. Lockout for 15 minutes.' });
-    }
-
-    // Verify OTP value hash
-    const hashedCandidate = hashOtp(otp);
-    if (otpRecord.hashedOtp !== hashedCandidate) {
-      const newAttempts = otpRecord.attempts + 1;
-      const remaining = 5 - newAttempts;
-      
-      if (remaining <= 0) {
-        const lockedUntil = new Date(Date.now() + 15 * 60 * 1000);
-        await prisma.otp.update({
-          where: { phone },
-          data: { attempts: newAttempts, lockedUntil }
-        });
-        return res.status(429).json({ success: false, message: 'Too many attempts. Lockout for 15 minutes.' });
-      }
-
-      await prisma.otp.update({
-        where: { phone },
-        data: { attempts: newAttempts }
-      });
-      return res.status(400).json({ success: false, message: `Invalid OTP. ${remaining} attempts remaining.` });
     }
 
     // Delete OTP record
@@ -831,17 +751,13 @@ exports.verifyOtp = async (req, res) => {
       return newUser;
     });
 
-    const token = generateAccessToken(user.id);
-    const refreshToken = generateRefreshToken(user.id);
-    await saveRefreshToken(user.id, refreshToken);
-
+    const token = signToken(user.id);
     const userOut = { _id: user.id, id: user.id, name: user.name, phone: user.phone, role: user.role };
 
     return res.status(201).json({
       success: true,
       message: 'Registration successful!',
       token,
-      refreshToken,
       user: userOut
     });
   } catch (err) {
@@ -876,30 +792,14 @@ exports.loginMobile = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Account has been deactivated' });
     }
 
-    // Lockout & cool-down checks
-    const existingOtp = await prisma.otp.findUnique({ where: { phone } });
-    if (existingOtp) {
-      if (existingOtp.lockedUntil && existingOtp.lockedUntil > new Date()) {
-        const remainingTime = Math.ceil((existingOtp.lockedUntil.getTime() - Date.now()) / (60 * 1000));
-        return res.status(429).json({ success: false, message: `Too many failed attempts. Try again in ${remainingTime} minutes.` });
-      }
-      const timeSinceLastOtp = Date.now() - new Date(existingOtp.updatedAt).getTime();
-      if (timeSinceLastOtp < 60 * 1000) {
-        const waitSeconds = Math.ceil((60 * 1000 - timeSinceLastOtp) / 1000);
-        return res.status(429).json({ success: false, message: `Please wait ${waitSeconds} seconds before requesting a new OTP.` });
-      }
-    }
-
     // Generate OTP
-    const otp = crypto.randomInt(100000, 999999).toString();
-    const hashedOtp = hashOtp(otp);
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes expiry
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     // Store OTP in DB
     await prisma.otp.upsert({
       where: { phone },
-      update: { hashedOtp, verified: false, attempts: 0, expiresAt, lockedUntil: null, updatedAt: new Date() },
-      create: { phone, hashedOtp, verified: false, expiresAt }
+      update: { otp, verified: false, createdAt: new Date() },
+      create: { phone, otp, verified: false }
     });
 
     console.log(`[OTP] Generated Login OTP for ${phone}: ${otp}`);
@@ -931,51 +831,13 @@ exports.verifyLoginOtp = async (req, res) => {
       where: { phone }
     });
 
-    if (!otpRecord) {
+    if (!otpRecord || otpRecord.otp !== otp) {
       return res.status(400).json({ success: false, message: 'Invalid or expired OTP' });
     }
 
-    // Check if locked out
-    if (otpRecord.lockedUntil && otpRecord.lockedUntil > new Date()) {
-      const remainingTime = Math.ceil((otpRecord.lockedUntil.getTime() - Date.now()) / (60 * 1000));
-      return res.status(429).json({ success: false, message: `Too many failed attempts. Try again in ${remainingTime} minutes.` });
-    }
-
-    // Check if expired
-    if (otpRecord.expiresAt < new Date()) {
+    const elapsed = Date.now() - new Date(otpRecord.createdAt).getTime();
+    if (elapsed > 10 * 60 * 1000) {
       return res.status(400).json({ success: false, message: 'OTP has expired' });
-    }
-
-    // Check if attempts exceeded
-    if (otpRecord.attempts >= 5) {
-      const lockedUntil = new Date(Date.now() + 15 * 60 * 1000);
-      await prisma.otp.update({
-        where: { phone },
-        data: { lockedUntil }
-      });
-      return res.status(429).json({ success: false, message: 'Too many verification attempts. Lockout for 15 minutes.' });
-    }
-
-    // Verify OTP value hash
-    const hashedCandidate = hashOtp(otp);
-    if (otpRecord.hashedOtp !== hashedCandidate) {
-      const newAttempts = otpRecord.attempts + 1;
-      const remaining = 5 - newAttempts;
-      
-      if (remaining <= 0) {
-        const lockedUntil = new Date(Date.now() + 15 * 60 * 1000);
-        await prisma.otp.update({
-          where: { phone },
-          data: { attempts: newAttempts, lockedUntil }
-        });
-        return res.status(429).json({ success: false, message: 'Too many attempts. Lockout for 15 minutes.' });
-      }
-
-      await prisma.otp.update({
-        where: { phone },
-        data: { attempts: newAttempts }
-      });
-      return res.status(400).json({ success: false, message: `Invalid OTP. ${remaining} attempts remaining.` });
     }
 
     // Delete OTP record
@@ -994,16 +856,12 @@ exports.verifyLoginOtp = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Account has been deactivated' });
     }
 
-    const token = generateAccessToken(user.id);
-    const refreshToken = generateRefreshToken(user.id);
-    await saveRefreshToken(user.id, refreshToken);
-
+    const token = signToken(user.id);
     const userOut = { _id: user.id, id: user.id, name: user.name, phone: user.phone, role: user.role };
 
     return res.status(200).json({
       success: true,
       token,
-      refreshToken,
       user: userOut
     });
   } catch (err) {
@@ -1059,30 +917,6 @@ exports.revokeSessions = async (req, res) => {
     return res.json({ success: true, message: 'All sessions revoked' });
   } catch (err) {
     logger.error('revokeSessions error', { error: err.message });
-    return res.status(500).json({ success: false, message: 'Server error' });
-  }
-};
-
-/**
- * POST /api/notifications/devices
- * Registers/renews an FCM device token for the current user.
- */
-exports.registerDeviceToken = async (req, res) => {
-  const { fcmToken, platform } = req.body;
-  if (!fcmToken || !platform) {
-    return res.status(400).json({ success: false, message: 'fcmToken and platform are required' });
-  }
-
-  try {
-    await prisma.deviceToken.upsert({
-      where: { fcmToken },
-      update: { userId: req.user.id, platform },
-      create: { fcmToken, platform, userId: req.user.id }
-    });
-
-    return res.status(200).json({ success: true, message: 'Device token registered successfully' });
-  } catch (err) {
-    logger.error('registerDeviceToken error', { error: err.message });
     return res.status(500).json({ success: false, message: 'Server error' });
   }
 };

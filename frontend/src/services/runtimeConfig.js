@@ -1,5 +1,5 @@
-const API_BASE_URL_STORAGE_KEY = 'lorrybook_api_base_url';
-const SOCKET_URL_STORAGE_KEY = 'lorrybook_socket_url';
+const API_BASE_URL_STORAGE_KEY = 'rda_api_base_url';
+const SOCKET_URL_STORAGE_KEY = 'rda_socket_url';
 
 const readStorage = (key) => {
   if (typeof window === 'undefined') return null;

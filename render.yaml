@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: lorrybook-backend
+    name: rda-backend
     runtime: node
     region: singapore
     rootDir: backend
@@ -16,11 +16,11 @@ services:
       - key: REDIS_URL
         sync: false
       - key: JWT_SECRET
-        value: LorryBook2026ProductionJWTSecretKeyThatIsAtLeast32Characters
+        value: RDA2026ProductionJWTSecretKeyThatIsAtLeast32Characters
       - key: JWT_EXPIRES_IN
         value: 7d
       - key: ADMIN_EMAIL
-        value: admin@lorrybook.com
+        value: admin@rda.com
       - key: ADMIN_PASSWORD
         value: ChangeMe123!
       - key: CLIENT_URL

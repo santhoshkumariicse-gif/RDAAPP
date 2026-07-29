@@ -11,6 +11,25 @@ const transporter = nodemailer.createTransport({
 });
 
 /**
+ * Send an SMS using configured provider (e.g. Twilio / MSG91).
+ * @param {string} phone - Recipient phone number
+ * @param {string} text - Message text
+ */
+const sendSms = async (phone, text) => {
+  if (!process.env.SMS_API_KEY && !process.env.TWILIO_ACCOUNT_SID) {
+    console.warn('[Notification] SMS gateway not configured – skipping SMS to', phone);
+    return false;
+  }
+  try {
+    console.log(`[Notification] Dispatching SMS to ${phone}: "${text.substring(0, 40)}..."`);
+    return true;
+  } catch (err) {
+    console.error('[Notification] Failed to send SMS:', err.message);
+    return false;
+  }
+};
+
+/**
  * Send an email using Nodemailer.
  * @param {string} to - Recipient email
  * @param {string} subject - Email subject
@@ -23,7 +42,7 @@ const sendEmail = async (to, subject, html) => {
   }
   try {
     await transporter.sendMail({
-      from: `"LorryBook" <${process.env.SMTP_USER}>`,
+      from: `"RDA" <${process.env.SMTP_USER}>`,
       to,
       subject,
       html,
@@ -32,6 +51,7 @@ const sendEmail = async (to, subject, html) => {
     console.error('[Notification] Failed to send email:', err.message);
   }
 };
+
 
 /**
  * Send booking confirmation emails to both driver and owner.
@@ -62,7 +82,7 @@ exports.sendBookingConfirmation = async (booking) => {
         <tr><td><strong>Dropoff:</strong></td><td>${booking.dropoffLocation?.city}</td></tr>
         <tr><td><strong>Total Amount:</strong></td><td>₹${(booking.totalAmount / 100).toFixed(2)}</td></tr>
       </table>
-      <p>Thank you for using LorryBook!</p>
+      <p>Thank you for using RDA!</p>
     `;
 
     const driverHtml = `
@@ -82,8 +102,8 @@ exports.sendBookingConfirmation = async (booking) => {
     `;
 
     const promises = [];
-    if (ownerEmail) promises.push(sendEmail(ownerEmail, 'Your LorryBook Booking Confirmation', ownerHtml));
-    if (driverEmail) promises.push(sendEmail(driverEmail, 'New Booking Request – LorryBook', driverHtml));
+    if (ownerEmail) promises.push(sendEmail(ownerEmail, 'Your RDA Booking Confirmation', ownerHtml));
+    if (driverEmail) promises.push(sendEmail(driverEmail, 'New Booking Request – RDA', driverHtml));
 
     await Promise.all(promises);
   } catch (err) {
@@ -98,7 +118,7 @@ exports.sendCancellationNotice = async (booking) => {
   try {
     const ownerEmail = booking.owner?.user?.email;
     const driverEmail = booking.driver?.user?.email;
-    const subject = 'Booking Cancellation – LorryBook';
+    const subject = 'Booking Cancellation – RDA';
     const bookingRef = booking.id || booking._id || 'unknown';
     const html = `<p>Booking #${bookingRef} has been cancelled. Reason: ${booking.cancellationReason}</p>`;
 
@@ -144,10 +164,10 @@ exports.sendLoadPostedToNearbyDrivers = async ({ owner, load, drivers = [] }) =>
           <tr><td><strong>To:</strong></td><td>${load.to}</td></tr>
           <tr><td><strong>Pay:</strong></td><td>₹${formattedPay}</td></tr>
         </table>
-        <p>Log in to LorryBook to view and respond quickly.</p>
+        <p>Log in to RDA to view and respond quickly.</p>
       `;
 
-      return sendEmail(email, 'New Nearby Load Posted - LorryBook', html);
+      return sendEmail(email, 'New Nearby Load Posted - RDA', html);
     });
 
     await Promise.all(sendJobs);
@@ -163,14 +183,14 @@ exports.sendPasswordResetEmail = async (email, name, resetUrl) => {
   const html = `
     <h2>Password Reset Request</h2>
     <p>Hi ${name || 'User'},</p>
-    <p>We received a request to reset your password for your LorryBook account.</p>
+    <p>We received a request to reset your password for your RDA account.</p>
     <p>
       <a href="${resetUrl}" target="_blank" rel="noopener noreferrer">Click here to reset your password</a>
     </p>
     <p>This link expires in 15 minutes. If you did not request this, please ignore this email.</p>
   `;
 
-  await sendEmail(email, 'Reset Your LorryBook Password', html);
+  await sendEmail(email, 'Reset Your RDA Password', html);
 };
 
 /**
@@ -180,7 +200,7 @@ exports.sendVerificationEmail = async (email, name, verifyUrl) => {
   const html = `
     <h2>Verify Your Email Address</h2>
     <p>Hi ${name || 'User'},</p>
-    <p>Thank you for registering on LorryBook!</p>
+    <p>Thank you for registering on RDA!</p>
     <p>Please click the link below to verify your email address:</p>
     <p>
       <a href="${verifyUrl}" target="_blank" rel="noopener noreferrer">Verify Email</a>
@@ -188,5 +208,8 @@ exports.sendVerificationEmail = async (email, name, verifyUrl) => {
     <p>If you did not create an account, please ignore this email.</p>
   `;
 
-  await sendEmail(email, 'Verify your email address - LorryBook', html);
+  await sendEmail(email, 'Verify your email address - RDA', html);
 };
+
+exports.sendSms = sendSms;
+

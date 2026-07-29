@@ -1,5 +1,5 @@
-tunnel: lorrybook-backend
-credentials-file: C:\path\to\lorrybook-backend.json
+tunnel: rda-backend
+credentials-file: C:\path\to\rda-backend.json
 
 ingress:
   - hostname: api.yourdomain.example

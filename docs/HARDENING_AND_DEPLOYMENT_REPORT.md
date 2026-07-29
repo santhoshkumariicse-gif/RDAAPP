@@ -13,7 +13,7 @@ During our repository-wide code audit and test execution loops, we identified an
 | **ISS-01** | Backend Auth | Entra ID JWKS verification blocked standard local JWT routes. | Removed all Entra ID / JWKS-RSA libraries and refactored route protection middleware to perform standard JWT token validation. |
 | **ISS-02** | Backend DB | Login audit logging threw Prisma validation errors (`Argument user is missing`) due to missing `req.user.id` mapping. | Temporarily populate `req.user` in `authController.js` before calling `logAudit` during login, allowing successful logging. |
 | **ISS-03** | Frontend SPA | Direct URL page reloads on Cloudflare Pages threw 404 errors due to Vite history route configurations. | Added a `_redirects` file to the static root forcing all request paths to redirect to `index.html` for client-side routing. |
-| **ISS-04** | Repository | Redundant duplicate `lorry-driver-booking` folder caused out-of-sync configurations. | Deleted the duplicate folder entirely, leaving the clean root directory. |
+| **ISS-04** | Repository | Redundant duplicate `rda-app` folder caused out-of-sync configurations. | Deleted the duplicate folder entirely, leaving the clean root directory. |
 | **ISS-05** | Deploy | Missing deployment configuration settings for Railway. | Added `railway.json` build mappings and a `Procfile` command file to execute DB migrations at startup. |
 
 ---
@@ -95,7 +95,7 @@ All Azure-related modules, configurations, scripts, and duplicate directories ha
 - `.github/workflows/azure-*.yml`, `backend.yml`, `frontend.yml`, `frontend-ci-cd.yml`, `db-storage-monitor.yml`
 - `frontend/src/authConfig.js`
 - `mobile/lib/features/auth/providers/azure_auth_provider.dart`
-- `lorry-driver-booking/` (redundant duplicate copy folder)
+- `rda-app/` (redundant duplicate copy folder)
 
 ---
 

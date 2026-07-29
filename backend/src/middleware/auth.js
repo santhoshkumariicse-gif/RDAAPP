@@ -1,4 +1,4 @@
-const { verifyAccessToken } = require('../utils/token');
+const jwt = require('jsonwebtoken');
 const { prisma } = require('../config/database');
 
 // Verify JWT and attach user to request
@@ -20,8 +20,8 @@ exports.protect = async (req, res, next) => {
     }
 
     // Standard local JWT validation
-    const decoded = verifyAccessToken(token);
-    const user = await prisma.user.findUnique({ where: { id: decoded.id || decoded.sub } });
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await prisma.user.findUnique({ where: { id: decoded.id } });
     
     if (!user) {
       return res.status(401).json({ success: false, message: 'User not found' });

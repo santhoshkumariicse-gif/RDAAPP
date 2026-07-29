@@ -1,12 +1,12 @@
 {
   "info": {
-    "name": "LorryBook API — Auth, Booking, Admin",
+    "name": "RDA API — Auth, Booking, Admin",
     "description": "Automated API tests for success and negative-path scenarios",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:5002/api" },
-    { "key": "adminEmail", "value": "admin@lorrybook.com" },
+    { "key": "adminEmail", "value": "admin@rda.com" },
     { "key": "adminPassword", "value": "ChangeMe123!" },
     { "key": "token", "value": "" },
     { "key": "bookingId", "value": "" },

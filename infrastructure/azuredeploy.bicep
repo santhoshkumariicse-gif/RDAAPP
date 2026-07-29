@@ -140,6 +140,10 @@ resource webApp 'Microsoft.Web/sites@2022-09-01' = {
           value: 'postgresql://${pgAdminLogin}:${pgAdminPassword}@${postgresServer.properties.fullyQualifiedDomainName}/lorrydb'
         }
         {
+          name: 'REDIS_URL'
+          value: 'redis://localhost:6379'
+        }
+        {
           name: 'APPINSIGHTS_INSTRUMENTATIONKEY'
           value: applicationInsights.properties.InstrumentationKey
         }

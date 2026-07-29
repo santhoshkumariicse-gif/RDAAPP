@@ -4,25 +4,27 @@ export default {
   theme: {
     extend: {
       colors: {
-        // 60-30-10 Semantic Colors
+        // 60-30-10 Semantic Colors (Rustic Radiance Luxe + Rose & Slate Luxe Fusion)
         dominant: {
-          bg: '#080b10',          // 60% - base canvas background
-          slab: '#0d1018',        // 60% - structural panel slab
-          darker: '#06080d',      // 60% - darker backdrop
+          bg: '#09070a',          // 60% - deep obsidian black base background
+          slab: '#151218',        // 60% - midnight titanium layout slabs
+          darker: '#0c0a0e',      // 60% - onyx slate deep backdrop
         },
         secondary: {
-          panel: 'rgba(30, 0, 10, 0.55)', // 30% - card/panel backgrounds
-          border: 'rgba(255, 60, 90, 0.18)', // 30% - borders
-          text: '#f8eaed',        // 30% - primary body text
-          muted: 'rgba(255, 200, 215, 0.65)', // 30% - muted text
-          input: 'rgba(255, 255, 255, 0.13)', // 30% - inputs
+          panel: 'rgba(20, 16, 24, 0.78)', // 30% - smoked quartz glass panels
+          border: 'rgba(224, 169, 175, 0.22)', // 30% - rose gold mist borders
+          text: '#FAF5F5',        // 30% - blush ivory typography
+          muted: '#8A828C',        // 30% - dove gray / champagne blush muted states
+          input: 'rgba(255, 255, 255, 0.04)', // 30% - frosted crystal glass inputs
         },
         accent: {
-          DEFAULT: '#ff1a44',     // 10% - primary CTA/accent (crimson)
-          hover: '#ff0530',       // 10% - hover states
-          dark: '#a80028',        // 10% - darker accent state
-          light: '#ffb3bf',       // 10% - light accent tint
-          shadow: 'rgba(200, 0, 50, 0.4)', // Accent shadow (10%)
+          DEFAULT: '#D11A3E',     // 10% - imperial crimson primary cta
+          hover: '#FF2E55',       // 10% - ruby flame cta hover
+          dark: '#9C0C27',        // 10% - crimson velvet / garnet noir danger states
+          light: '#FBDDEC',       // 10% - rose quartz light highlight
+          shadow: 'rgba(209, 26, 62, 0.35)', // crimson aura shadow
+          rosepearl: '#FFF0F5',   // blush pearl secondary accent
+          rosemist: 'rgba(252, 221, 236, 0.15)', // rose glow mist shadow
         },
         // Rustic Radiance palette
         primary: {

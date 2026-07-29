@@ -14,7 +14,7 @@ npm ci
 npm test
 
 # Start the API and verify health
-PORT=5002 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/lorrybook npm start &
+PORT=5002 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/rda npm start &
 curl -sf http://localhost:5002/api/health
 ```
 

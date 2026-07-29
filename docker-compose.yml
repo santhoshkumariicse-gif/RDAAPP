@@ -2,7 +2,7 @@ services:
   backend:
     build:
       context: ./backend
-    container_name: lorrybook-backend
+    container_name: rda-backend
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5000/api/health"]
       interval: 30s
@@ -16,7 +16,7 @@ services:
       DIRECT_URL: ${DIRECT_URL:-postgresql://postgres:postgres@postgres:5432/lorrydb}
       JWT_SECRET: change-me-to-a-long-random-string-in-production
       JWT_EXPIRES_IN: 7d
-      ADMIN_EMAIL: admin@lorrybook.com
+      ADMIN_EMAIL: admin@rda.com
       ADMIN_PASSWORD: ChangeMe123!
       CLIENT_URL: http://localhost:5173
       CLIENT_URLS: http://localhost:5173
@@ -27,6 +27,7 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       USE_HTTPS: "false"
     ports:
       - "5000:5000"
@@ -34,11 +35,12 @@ services:
       - ./backend/uploads:/app/uploads
     depends_on:
       - postgres
+      - redis
 
   frontend:
     build:
       context: ./frontend
-    container_name: lorrybook-frontend
+    container_name: rda-frontend
     depends_on:
       - backend
     ports:
@@ -46,7 +48,7 @@ services:
 
   postgres:
     image: postgres:15
-    container_name: lorrybook-postgres
+    container_name: rda-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -57,6 +59,14 @@ services:
     ports:
       - "5432:5432"
 
+  redis:
+    image: redis:7-alpine
+    container_name: rda-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
 volumes:
   db-data:
-    name: lorrybook_db_data
+    name: rda_db_data
+

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rda-lorrybook-shell-v1';
+const CACHE_NAME = 'rda-rda-shell-v1';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/lorry.svg'];
 
 self.addEventListener('install', (event) => {

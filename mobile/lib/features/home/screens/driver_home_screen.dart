@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import '../../../core/network/api_client.dart';
 import '../../bookings/providers/bookings_provider.dart';
 import '../../../core/widgets/stat_card.dart';
+import '../../../core/widgets/error_state_widget.dart';
 
 class DriverHomeScreen extends ConsumerStatefulWidget {
   const DriverHomeScreen({super.key});
@@ -71,7 +72,10 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
               ],
             ),
             loading: () => const LinearProgressIndicator(),
-            error: (error, stack) => Text('Error: $error'),
+            error: (error, stack) => ErrorStateWidget(
+              message: error.toString(),
+              onRetry: () => ref.invalidate(driverBookingsProvider),
+            ),
           ),
           const SizedBox(height: 24),
           Text('My Assigned Bookings', style: Theme.of(context).textTheme.titleMedium),
@@ -98,7 +102,11 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
                         .toList(),
                   ),
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Text('Could not load bookings: $e'),
+            error: (e, _) => ErrorStateWidget(
+              title: 'Unable to Load Bookings',
+              message: e.toString(),
+              onRetry: () => ref.invalidate(driverBookingsProvider),
+            ),
           ),
         ],
       ),

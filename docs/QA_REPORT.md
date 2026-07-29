@@ -1,6 +1,6 @@
-# QA Report — LorryBook (Lorry Driver Booking)
+# QA Report — RDA (Lorry Driver Booking)
 
-**Project path:** `D:\project x\AI\lorry-driver-booking`  
+**Project path:** `D:\project x\AI\rda-app`  
 **Version:** 1.0.0  
 **Date:** May 19, 2026  
 **Stack:** React + Capacitor Android, Node/Express, Prisma/PostgreSQL  
@@ -71,7 +71,7 @@ The project is a **mature full-stack application** with JWT auth, role-based das
 | Item | Path |
 |------|------|
 | Release APK (after build) | `artifacts/LorryDriverBooking-release.apk` |
-| Postman collection | `postman/LorryBook-API.postman_collection.json` |
+| Postman collection | `postman/RDA-API.postman_collection.json` |
 | Postman report | `artifacts/postman-report.json` |
 | Backend tests | `backend/tests/` |
 | Android Espresso | `frontend/android/.../MainActivityEspressoTest.java` |

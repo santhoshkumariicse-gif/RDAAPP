@@ -1,13 +1,7 @@
-import winston from "winston";
-import { env } from "./env.js";
+'use strict';
 
-export const logger = winston.createLogger({
-  level: env.NODE_ENV === "production" ? "info" : "debug",
-  format: winston.format.combine(
-    winston.format.timestamp(),
-    winston.format.errors({ stack: true }),
-    winston.format.json()
-  ),
-  defaultMeta: { service: "loadmatch-api" },
-  transports: [new winston.transports.Console()],
-});
+const logger = require('../utils/logger');
+
+module.exports = logger;
+module.exports.logger = logger;
+

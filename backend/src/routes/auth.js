@@ -4,7 +4,7 @@ const router = express.Router();
 const authController = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 const { validateRequest } = require('../middleware/validate');
-const { handleUpload, validateMagicBytes } = require('../middleware/upload');
+const { upload, validateMagicBytes } = require('../middleware/upload');
 const { authLimiter, uploadLimiter } = require('../middleware/rateLimit');
 const { auditLogout, auditPasswordChange, auditAvatarUpload } = require('../middleware/audit');
 
@@ -102,7 +102,7 @@ router.get('/me', protect, authController.getMe);
 router.put('/change-password', protect, auditPasswordChange, authController.changePassword);
 
 // POST /api/auth/avatar
-router.post('/avatar', protect, uploadLimiter, handleUpload, validateMagicBytes, auditAvatarUpload, authController.uploadAvatar);
+router.post('/avatar', protect, uploadLimiter, upload.single('avatar'), validateMagicBytes, auditAvatarUpload, authController.uploadAvatar);
 
 // POST /api/auth/register-mobile - Send signup OTP
 router.post(

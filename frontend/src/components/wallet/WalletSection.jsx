@@ -48,7 +48,7 @@ export default function WalletSection() {
     setSubmitting(true);
     try {
       if (modal === 'add') {
-        const upiUrl = `upi://pay?pa=lorrybook@ybl&pn=Lorry%20Booking%20App&am=${num.toFixed(2)}&cu=INR&tn=${encodeURIComponent(description || 'Wallet top-up')}`;
+        const upiUrl = `upi://pay?pa=rda@ybl&pn=Lorry%20Booking%20App&am=${num.toFixed(2)}&cu=INR&tn=${encodeURIComponent(description || 'Wallet top-up')}`;
         window.location.href = upiUrl; // Trigger UPI app redirect
         
         await walletAPI.addFunds(num, description || 'Wallet top-up');

@@ -1,6 +1,6 @@
 openapi: 3.0.0
 info:
-  title: LorryBook API — Auth, Booking, Admin
+  title: RDA API — Auth, Booking, Admin
   description: Automated API tests for success and negative-path scenarios
   version: 1.0.0
 servers:

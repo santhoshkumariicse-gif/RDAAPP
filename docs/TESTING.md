@@ -1,4 +1,4 @@
-# Testing Guide — LorryBook
+# Testing Guide — RDA
 
 ## Test layers
 
@@ -47,7 +47,7 @@ npm run test:api
 # Report: artifacts/postman-report.json
 ```
 
-Collection: `postman/LorryBook-API.postman_collection.json`
+Collection: `postman/RDA-API.postman_collection.json`
 
 Tests: health, admin login, `/auth/me`, `/admin/stats`, `/admin/bookings`, cancel booking (optional).
 
@@ -99,4 +99,4 @@ Configure release signing in `frontend/android/app/build.gradle` before Play Sto
 ## CI artifacts
 
 - `postman-junit.xml` — API test results  
-- `lorry-driver-booking-release-apk` — release APK  
+- `rda-app-release-apk` — release APK  

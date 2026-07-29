@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../bookings/providers/bookings_provider.dart';
 import '../../drivers/providers/drivers_provider.dart';
 import '../../../core/widgets/stat_card.dart';
+import '../../../core/widgets/error_state_widget.dart';
 import '../../bookings/screens/create_booking_screen.dart';
 
 class OwnerHomeScreen extends ConsumerWidget {
@@ -57,7 +58,10 @@ class OwnerHomeScreen extends ConsumerWidget {
                 ],
               ),
               loading: () => const LinearProgressIndicator(),
-              error: (e, _) => Text('Error: $e'),
+              error: (e, _) => ErrorStateWidget(
+                message: e.toString(),
+                onRetry: () => ref.invalidate(ownerBookingsProvider),
+              ),
             ),
             const SizedBox(height: 24),
             Text('My Bookings', style: Theme.of(context).textTheme.titleMedium),
@@ -84,7 +88,11 @@ class OwnerHomeScreen extends ConsumerWidget {
                           .toList(),
                     ),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Text('$e'),
+              error: (e, _) => ErrorStateWidget(
+                title: 'Unable to Load Bookings',
+                message: e.toString(),
+                onRetry: () => ref.invalidate(ownerBookingsProvider),
+              ),
             ),
             const SizedBox(height: 24),
             Text('Available Drivers', style: Theme.of(context).textTheme.titleMedium),
@@ -112,7 +120,11 @@ class OwnerHomeScreen extends ConsumerWidget {
                           .toList(),
                     ),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Text('$e'),
+              error: (e, _) => ErrorStateWidget(
+                title: 'Unable to Load Drivers',
+                message: e.toString(),
+                onRetry: () => ref.invalidate(availableDriversProvider),
+              ),
             ),
           ],
         ),

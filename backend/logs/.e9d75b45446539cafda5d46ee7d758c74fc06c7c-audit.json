@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "D:\\PROJECT\\RDA\\backend\\logs\\.e9d75b45446539cafda5d46ee7d758c74fc06c7c-audit.json",
+    "files": [
+        {
+            "date": 1785296026020,
+            "name": "D:\\PROJECT\\RDA\\backend\\logs\\app-2026-07-29.log",
+            "hash": "d7f7d025850f1545328df70a6e9894f4ac73a7da496091d7cd12ec3a1807de70"
+        }
+    ],
+    "hashType": "sha256"
+}

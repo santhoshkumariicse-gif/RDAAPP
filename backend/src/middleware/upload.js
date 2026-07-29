@@ -51,25 +51,6 @@ const upload = multer({
   limits: { fileSize: MAX_FILE_SIZE },
 });
 
-const handleUpload = (req, res, next) => {
-  const uploadSingle = upload.single('avatar');
-  uploadSingle(req, res, (err) => {
-    if (err) {
-      if (err instanceof multer.MulterError) {
-        if (err.code === 'LIMIT_FILE_SIZE') {
-          return res.status(400).json({
-            success: false,
-            message: `File size exceeds the limit of ${MAX_FILE_SIZE / (1024 * 1024)}MB.`,
-          });
-        }
-        return res.status(400).json({ success: false, message: err.message });
-      }
-      return res.status(400).json({ success: false, message: err.message });
-    }
-    next();
-  });
-};
-
 // ──────────────────────────────────────────────────────────────────────────────
 // Deep magic-byte validation
 // ──────────────────────────────────────────────────────────────────────────────
@@ -90,26 +71,6 @@ const validateMagicBytes = async (req, res, next) => {
       });
     }
 
-    // Extension matching check
-    const currentExt = path.extname(req.file.originalname).toLowerCase();
-    const detectedExt = `.${typeInfo.ext}`;
-    const isEquivalent = (currentExt === '.jpg' && detectedExt === '.jpg') ||
-                         (currentExt === '.jpeg' && detectedExt === '.jpg') ||
-                         (currentExt === '.png' && detectedExt === '.png') ||
-                         (currentExt === '.webp' && detectedExt === '.webp');
-    
-    if (!isEquivalent) {
-      logger.warn('Upload rejected: extension-mime mismatch', {
-        userId: req.user?.id,
-        extension: currentExt,
-        detected: detectedExt,
-      });
-      return res.status(400).json({
-        success: false,
-        message: 'File extension does not match its actual format.',
-      });
-    }
-
     // ── Malware scan hook (placeholder) ────────────────────────────────────
     // TODO: pipe req.file.buffer through a clamav TCP socket here once
     // a ClamAV instance is available in the environment.
@@ -123,4 +84,4 @@ const validateMagicBytes = async (req, res, next) => {
   }
 };
 
-module.exports = { upload, handleUpload, validateMagicBytes };
+module.exports = { upload, validateMagicBytes };

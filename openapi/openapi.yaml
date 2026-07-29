@@ -1,27 +1,27 @@
 openapi: 3.0.3
 info:
-  title: LoadMatch API
+  title: Lorry Driver Booking Platform API
   version: 1.0.0
-  description: Logistics load matching — auth, dispatch, tracking, payments
+  description: Enterprise Lorry Driver Booking Platform REST API - authentication, bookings, driver dispatch, live location tracking, payments, and AI services.
 servers:
-  - url: http://localhost:3000/api
-    description: Local development
+  - url: http://localhost:5000/api
+    description: Local development API server
   - url: https://{host}/api
     description: Production API Server
     variables:
       host:
-        default: api.rda-logistics.com
+        default: api.rda.com
 paths:
   /health:
     get:
-      summary: Health check
+      summary: Health check endpoint
       responses:
         "200":
-          description: OK
+          description: Server is running and healthy
   /auth/register:
     post:
       tags: [Auth]
-      summary: Register user
+      summary: Register new user (Driver or Lorry Owner)
       requestBody:
         required: true
         content:
@@ -30,11 +30,11 @@ paths:
               $ref: "#/components/schemas/RegisterRequest"
       responses:
         "201":
-          description: Created
+          description: User created successfully
   /auth/login:
     post:
       tags: [Auth]
-      summary: Login
+      summary: Authenticate user & issue JWT tokens
       requestBody:
         required: true
         content:
@@ -47,10 +47,11 @@ paths:
                 password: { type: string }
       responses:
         "200":
-          description: Tokens issued
+          description: Access and refresh tokens issued
   /auth/refresh:
     post:
       tags: [Auth]
+      summary: Refresh access token using refresh token
       requestBody:
         content:
           application/json:
@@ -58,95 +59,127 @@ paths:
               type: object
               properties:
                 refreshToken: { type: string }
-  /auth/me:
-    get:
-      tags: [Auth]
-      security: [{ bearerAuth: [] }]
       responses:
         "200":
-          description: Current user
-  /loads:
-    post:
-      tags: [Loads]
+          description: New access token issued
+  /drivers:
+    get:
+      tags: [Drivers]
       security: [{ bearerAuth: [] }]
-      summary: Create load (owner)
+      summary: List available drivers with filtering & pagination
+      responses:
+        "200":
+          description: List of driver profiles
+  /drivers/live-location:
+    put:
+      tags: [Drivers]
+      security: [{ bearerAuth: [] }]
+      summary: Update driver live GPS coordinates
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateLoad"
-  /loads/mine:
+              type: object
+              required: [lat, lng]
+              properties:
+                lat: { type: number }
+                lng: { type: number }
+      responses:
+        "200":
+          description: GPS coordinates updated
+  /bookings:
     get:
-      tags: [Loads]
+      tags: [Bookings]
       security: [{ bearerAuth: [] }]
-      summary: List owner loads
-  /loads/nearby:
-    get:
-      tags: [Loads]
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - name: lat
-          in: query
-          schema: { type: number }
-        - name: lng
-          in: query
-          schema: { type: number }
-        - name: radiusKm
-          in: query
-          schema: { type: integer, default: 50 }
-  /loads/{id}/publish:
+      summary: List user bookings
+      responses:
+        "200":
+          description: User bookings list
     post:
-      tags: [Loads]
+      tags: [Bookings]
       security: [{ bearerAuth: [] }]
+      summary: Create new booking request (Owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBooking"
+      responses:
+        "201":
+          description: Booking created
+  /bookings/{id}/confirm:
+    put:
+      tags: [Bookings]
+      security: [{ bearerAuth: [] }]
+      summary: Confirm pending booking (Driver)
       parameters:
         - name: id
           in: path
           required: true
           schema: { type: string, format: uuid }
-  /dispatch/loads/{loadId}/offers:
+      responses:
+        "200":
+          description: Booking confirmed
+  /bookings/{id}/start:
+    put:
+      tags: [Bookings]
+      security: [{ bearerAuth: [] }]
+      summary: Start trip in progress (Driver)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Trip in progress
+  /bookings/{id}/complete:
+    put:
+      tags: [Bookings]
+      security: [{ bearerAuth: [] }]
+      summary: Mark trip completed (Driver)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Trip completed
+  /payments/orders:
     post:
-      tags: [Dispatch]
+      tags: [Payments]
       security: [{ bearerAuth: [] }]
-      summary: Driver submits offer
-  /dispatch/loads/{loadId}/offers/{offerId}/accept:
-    post:
-      tags: [Dispatch]
-      security: [{ bearerAuth: [] }]
-      summary: Owner accepts offer
-  /dispatch/{id}/start:
-    post:
-      tags: [Dispatch]
-      security: [{ bearerAuth: [] }]
-  /dispatch/{id}/complete:
-    post:
-      tags: [Dispatch]
-      security: [{ bearerAuth: [] }]
-  /tracking/{dispatchId}/location:
-    post:
-      tags: [Tracking]
-      security: [{ bearerAuth: [] }]
-      summary: Post GPS point
-  /tracking/{dispatchId}/latest:
-    get:
-      tags: [Tracking]
-      security: [{ bearerAuth: [] }]
-  /payments:
+      summary: Create Razorpay payment order
+      responses:
+        "200":
+          description: Payment order details
+  /payments/verify:
     post:
       tags: [Payments]
       security: [{ bearerAuth: [] }]
-  /payments/webhook:
+      summary: Verify Razorpay signature & update wallet ledger
+      responses:
+        "200":
+          description: Payment verified
+  /ai/recommend-rate:
     post:
-      tags: [Payments]
-      summary: Payment provider webhook
-  /notifications/devices:
-    post:
-      tags: [Notifications]
+      tags: [AI Services]
       security: [{ bearerAuth: [] }]
-      summary: Register FCM token
-  /admin/dashboard:
-    get:
-      tags: [Admin]
-      security: [{ bearerAuth: [] }]
+      summary: AI dynamic rate calculation via Gemini
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [distanceKm, lorryType]
+              properties:
+                distanceKm: { type: number }
+                lorryType: { type: string }
+      responses:
+        "200":
+          description: Dynamic rate recommendation
 components:
   securitySchemes:
     bearerAuth:
@@ -156,25 +189,24 @@ components:
   schemas:
     RegisterRequest:
       type: object
-      required: [email, password, fullName, role]
+      required: [email, password, name, role]
       properties:
-        email: { type: string }
+        email: { type: string, format: email }
         password: { type: string, minLength: 8 }
-        fullName: { type: string }
-        role: { type: string, enum: [driver, owner] }
+        name: { type: string }
+        role: { type: string, enum: [driver, owner, admin] }
+        phone: { type: string }
         licenseNumber: { type: string }
         companyName: { type: string }
-    CreateLoad:
+    CreateBooking:
       type: object
-      required: [title, cargoType, rateAmount, pickupAddress, dropoffAddress, pickupLat, pickupLng, dropoffLat, dropoffLng]
+      required: [driverId, lorryId, startDate, endDate, agreedRate, pickupLocation, dropoffLocation]
       properties:
-        title: { type: string }
-        cargoType: { type: string }
-        rateAmount: { type: number }
-        pickupAddress: { type: string }
-        dropoffAddress: { type: string }
-        pickupLat: { type: number }
-        pickupLng: { type: number }
-        dropoffLat: { type: number }
-        dropoffLng: { type: number }
-        publish: { type: boolean }
+        driverId: { type: string, format: uuid }
+        lorryId: { type: string, format: uuid }
+        startDate: { type: string, format: date-time }
+        endDate: { type: string, format: date-time }
+        agreedRate: { type: number }
+        pickupLocation: { type: object }
+        dropoffLocation: { type: object }
+

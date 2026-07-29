@@ -1,6 +1,6 @@
 # Complete Process Documentation
 
-This document outlines the end-to-end lifecycle and developmental phases of the **LoadMatch (LorryBook)** platform. It details the initial folder creation, core development, and the subsequent phases of security hardening and scalability optimizations.
+This document outlines the end-to-end lifecycle and developmental phases of the **LoadMatch (RDA)** platform. It details the initial folder creation, core development, and the subsequent phases of security hardening and scalability optimizations.
 
 ---
 
@@ -9,7 +9,7 @@ This document outlines the end-to-end lifecycle and developmental phases of the 
 The platform was structured into a monorepo containing three distinct applications. The folder structure was created to enforce separation of concerns between the API, the web dashboard, and the mobile application.
 
 ```text
-lorry-driver-booking/
+rda-app/
 ├── backend/                  # Node.js, Express, Prisma (PostgreSQL)
 ├── frontend/                 # React 18, Vite, Tailwind CSS (Web Dashboard)
 ├── mobile/                   # Flutter 3.x, Riverpod (Mobile App)

@@ -14,7 +14,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: lorrybook
+          POSTGRES_DB: rda
         ports:
           - 5432:5432
         options: >-
@@ -22,6 +22,16 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
 
     steps:
       - uses: actions/checkout@v4
@@ -39,10 +49,10 @@ jobs:
       - name: Prisma generate & push schema
         working-directory: backend
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lorrybook
-          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/lorrybook
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rda
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/rda
           JWT_SECRET: ci-test-jwt-secret-minimum-32-characters-long
-          ADMIN_EMAIL: admin@lorrybook.com
+          ADMIN_EMAIL: admin@rda.com
           ADMIN_PASSWORD: ChangeMe123!
         run: |
           npm run prisma:generate
@@ -57,12 +67,14 @@ jobs:
         working-directory: backend
         env:
           PORT: 5002
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lorrybook
-          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/lorrybook
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rda
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/rda
+          REDIS_URL: redis://localhost:6379
           JWT_SECRET: ci-test-jwt-secret-minimum-32-characters-long
-          ADMIN_EMAIL: admin@lorrybook.com
+          ADMIN_EMAIL: admin@rda.com
           ADMIN_PASSWORD: ChangeMe123!
           CLIENT_URL: http://localhost:5173
+
         run: |
           npm start &
           sleep 8
@@ -71,7 +83,7 @@ jobs:
       - name: Postman API tests (Newman)
         run: |
           npm install -g newman
-          newman run postman/LorryBook-API.postman_collection.json \
+          newman run postman/RDA-API.postman_collection.json \
             -e postman/local.postman_environment.json \
             --env-var baseUrl=http://localhost:5002/api \
             --reporters cli,junit \
@@ -142,5 +154,5 @@ jobs:
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: lorry-driver-booking-release-apk
+          name: rda-app-release-apk
           path: frontend/android/app/build/outputs/apk/release/app-release.apk

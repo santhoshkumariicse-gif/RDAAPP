@@ -15,7 +15,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            appBar: AppBar(title: Text('LorryBook Integration Test')),
+            appBar: AppBar(title: Text('RDA Integration Test')),
             body: Center(child: Text('Running Tests...')),
           ),
         ),
