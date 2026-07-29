@@ -4,7 +4,7 @@
 
 @layer base {
   body {
-    @apply antialiased selection:bg-accent/20 selection:text-accent bg-dominant-light text-secondary-textLight dark:bg-dominant-dark dark:text-secondary-textDark transition-colors duration-300;
+    @apply antialiased selection:bg-rose-500/20 selection:text-rose-500;
   }
 }
 
@@ -15,7 +15,7 @@
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-dominant-light dark:bg-dominant-dark;
+  @apply bg-slate-100 dark:bg-slate-900;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -24,9 +24,9 @@
 
 /* Glassmorphism custom classes */
 .glass {
-  @apply backdrop-blur-md bg-secondary-panelLight/70 border border-secondary-borderLight/20 dark:bg-secondary-panelDark dark:border-secondary-borderDark/40;
+  @apply backdrop-blur-md bg-white/70 border border-white/20 dark:bg-slate-900/60 dark:border-slate-800/40;
 }
 
 .glow-rose {
-  box-shadow: 0 0 40px -10px theme(colors.accent.shadow);
+  box-shadow: 0 0 40px -10px rgba(244, 63, 94, 0.15);
 }
