@@ -1,17 +1,169 @@
-# Lorry Driver Booking Platform
-A full-stack logistics platform to connect Lorry Owners and Drivers.
+# RDA – Request Driver Application
 
-## Architecture V2 (Bookings System)
-This platform has been successfully migrated to the modern **Bookings Architecture**. The legacy "Loads and Dispatch Offers" bidding system has been entirely deprecated and removed across the Backend, Web Dashboard, and Flutter Mobile App.
+> **Enterprise-grade freight logistics platform with Progressive Radius Dispatch Engine (PRDE)**
 
-### Core Workflows
-- **Owners**: Browse available drivers and Lorry inventory, and directly book drivers for specific dates and rates via the `CreateBookingScreen`.
-- **Drivers**: View their assigned bookings in the `DriverHomeScreen`. They can update their booking lifecycle (`Pending` -> `Confirmed` -> `In Progress` -> `Completed`) using the action buttons.
+[![CI](https://github.com/santhoshkumariicse-gif/RDAAPP/actions/workflows/ci.yml/badge.svg)](https://github.com/santhoshkumariicse-gif/RDAAPP/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Tech Stack
-- **Backend**: Node.js, Express, Prisma ORM (PostgreSQL), JWT authentication.
-- **Frontend**: React 18, Vite, TailwindCSS.
-- **Mobile**: Flutter 3+, Riverpod State Management, Dio.
+---
 
-## Developer Setup
-Please see `complete_documentation/PROCESS_DOCUMENTATION.md` and `DEPLOYMENT.md` for local testing and deployment strategies.
+## What is RDA?
+
+RDA is a full-stack logistics platform that **automatically connects load owners with the nearest available truck drivers** using the **Progressive Radius Dispatch Engine (PRDE)** — eliminating manual matching, phone calls, and broker friction from road freight logistics.
+
+### Core Dispatch Flow
+
+```
+Owner posts load
+      ↓
+Notify drivers within 10 KM
+      ↓
+Wait 10 minutes
+      ↓
+Driver accepts → Assign & notify owner
+      ↓
+No acceptance → Expand to 20 KM → Wait 10 min
+      ↓
+Continue expanding (10 → 20 → 30 ... → 100 KM)
+      ↓
+No driver found → Load marked EXPIRED
+```
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Driver App | Flutter |
+| Owner App | Flutter |
+| Admin Dashboard | React + Vite |
+| Backend API | Node.js + Express |
+| Database | PostgreSQL + PostGIS |
+| ORM | Prisma |
+| Maps | OpenStreetMap + Nominatim |
+| Push Notifications | Firebase Cloud Messaging |
+| Authentication | JWT (RS256) |
+| Job Queue | BullMQ + Redis |
+| Cache | Redis |
+
+---
+
+## Applications
+
+| App | Platform | Users |
+|-----|----------|-------|
+| Driver App | Flutter (Android + iOS) | Truck drivers |
+| Owner App | Flutter (Android + iOS) | Load owners, brokers |
+| Admin Dashboard | React + Vite (Web) | Platform administrators |
+| Backend API | Node.js + Express | All clients |
+
+---
+
+## Documentation
+
+All project documentation is in the [`docs/`](./docs/) folder:
+
+| Document | Description |
+|----------|-------------|
+| [Phase 0 — SRS](./docs/phase0-srs.md) | Software Requirements Specification |
+| [Phase 1 — Architecture](./docs/phase1-architecture.md) | Enterprise System Architecture |
+| [OpenAPI Spec](./docs/openapi/) | API documentation |
+| [ADRs](./docs/adr/) | Architecture Decision Records |
+
+---
+
+## Project Structure
+
+```
+rda/
+├── backend/           # Node.js + Express API
+├── mobile/
+│   ├── driver_app/    # Flutter — Driver Application
+│   └── owner_app/     # Flutter — Owner Application
+├── frontend/          # React + Vite — Admin Dashboard
+├── docs/              # All documentation
+├── infrastructure/    # Docker, NGINX, K8s configs
+└── tests/             # Integration + Load + E2E tests
+```
+
+---
+
+## Development Setup
+
+See [`complete_documentation/PROCESS_DOCUMENTATION.md`](./complete_documentation/PROCESS_DOCUMENTATION.md) for full local setup.
+
+### Quick Start
+
+```bash
+# Clone repository
+git clone https://github.com/santhoshkumariicse-gif/RDAAPP.git
+cd RDAAPP
+
+# Backend setup
+cd backend
+cp .env.example .env
+npm install
+npx prisma migrate dev
+npm run dev
+
+# Admin Dashboard
+cd ../frontend
+npm install
+npm run dev
+```
+
+---
+
+## Architecture Overview
+
+The RDA platform follows **Clean Architecture** principles:
+
+```
+Controllers → Services → Repositories → Database
+     ↑
+  Middleware (Auth, RBAC, Validation, Rate Limiting)
+```
+
+Key design decisions:
+- **Modular Monolith** at MVP — clean service boundaries for future microservice extraction
+- **PostGIS** for geospatial driver radius queries (ST_DWithin with GIST indexes)
+- **BullMQ + Redis** for PRDE job scheduling and notification delivery
+- **RS256 JWT** with refresh token rotation for security
+- **OpenStreetMap** for zero-cost map rendering
+
+See [Phase 1 Architecture](./docs/phase1-architecture.md) for full system design.
+
+---
+
+## Development Phases
+
+| Phase | Description | Status |
+|-------|-------------|--------|
+| Phase 0 | Product Discovery & SRS | ✅ Complete |
+| Phase 1 | Enterprise System Architecture | ✅ Complete |
+| Phase 2 | Database Schema & Prisma | 🔄 In Progress |
+| Phase 3 | Backend API Development | ⏳ Planned |
+| Phase 4 | Flutter Mobile Apps | ⏳ Planned |
+| Phase 5 | Admin Dashboard | ⏳ Planned |
+| Phase 6 | Testing & QA | ⏳ Planned |
+| Phase 7 | Deployment & DevOps | ⏳ Planned |
+
+---
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feat/your-feature`
+3. Commit using Conventional Commits: `feat(scope): description`
+4. Push and open a Pull Request against `develop`
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE)
+
+---
+
+*RDA — Built for scale. Designed for drivers.*
