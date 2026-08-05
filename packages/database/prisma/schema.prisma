@@ -1,0 +1,801 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------
+// ENUMS
+// ----------------------------------------
+
+enum UserRole {
+  DRIVER
+  LOAD_OWNER
+  BROKER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum DriverStatus {
+  PENDING_KYC
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  BANNED
+}
+
+enum DriverKycStatus {
+  PENDING
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum DriverAvailability {
+  AVAILABLE
+  UNAVAILABLE
+  ON_TRIP
+}
+
+enum VehicleStatus {
+  ACTIVE
+  INACTIVE
+  UNDER_MAINTENANCE
+  DEREGISTERED
+}
+
+enum LoadStatus {
+  DRAFT
+  POSTED
+  DISPATCHING
+  ASSIGNED
+  IN_TRANSIT
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  FAILED
+}
+
+enum TripStatus {
+  PENDING
+  EN_ROUTE_TO_PICKUP
+  PICKED_UP
+  IN_TRANSIT
+  AT_DELIVERY
+  DELIVERED
+  CONFIRMED
+  DISPUTED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SETTLED
+  DISPUTED
+  REFUNDED
+  FAILED
+}
+
+enum DispatchCycleStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum DispatchOutcome {
+  ACCEPTED
+  EXPIRED
+  MAX_RADIUS_REACHED
+  MANUALLY_OVERRIDDEN
+  CANCELLED
+}
+
+enum DispatchNotifStatus {
+  SENT
+  DELIVERED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CANCELLED
+  FAILED
+}
+
+enum NotificationType {
+  LOAD_AVAILABLE
+  LOAD_ACCEPTED
+  LOAD_ASSIGNED
+  LOAD_EXPIRED
+  LOAD_CANCELLED
+  PICKUP_CONFIRMED
+  IN_TRANSIT
+  DELIVERY_CONFIRMED
+  DELIVERY_AUTO_CONFIRMED
+  POD_SUBMITTED
+  KYC_SUBMITTED
+  KYC_APPROVED
+  KYC_REJECTED
+  ACCOUNT_VERIFIED
+  ACCOUNT_SUSPENDED
+  ACCOUNT_REINSTATED
+  RATING_REQUEST
+  DISPATCH_RADIUS_EXPANDED
+  PAYMENT_SETTLED
+  DISPUTE_FILED
+  DISPUTE_RESOLVED
+  PRDE_NO_DRIVERS_FOUND
+  TRACKING_INTERRUPTED
+  TRACKING_RESTORED
+  DOCUMENT_EXPIRY_ALERT
+  SYSTEM_MAINTENANCE
+  FEATURE_ANNOUNCEMENT
+}
+
+enum NotificationChannel {
+  PUSH
+  IN_APP
+  SMS
+  EMAIL
+}
+
+enum NotifDeliveryStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  BOUNCED
+}
+
+enum DocumentType {
+  DRIVING_LICENCE
+  VEHICLE_RC
+  AADHAAR
+  PAN
+  PASSPORT
+  VEHICLE_INSURANCE
+  VEHICLE_FITNESS
+  GOODS_PERMIT
+  PROFILE_PHOTO
+  POD_PHOTO
+  SIGNATURE
+}
+
+enum DocumentStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  EXPIRED
+  SUPERSEDED
+}
+
+enum KycStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum AssignmentMethod {
+  PRDE
+  MANUAL_ADMIN
+}
+
+enum RatingRole {
+  OWNER_RATING_DRIVER
+  DRIVER_RATING_OWNER
+}
+
+enum WalletTxType {
+  CREDIT
+  DEBIT
+  HOLD
+  RELEASE
+  COMMISSION_DEDUCTION
+  REFUND
+}
+
+// ----------------------------------------
+// MODELS - IDENTITY CLUSTER
+// ----------------------------------------
+
+model User {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phone             String       @unique @db.VarChar(20)
+  email             String?      @unique @db.VarChar(255)
+  passwordHash      String       @db.VarChar(255)
+  name              String       @db.VarChar(255)
+  role              UserRole
+  status            UserStatus   @default(PENDING_VERIFICATION)
+  profilePhotoKey   String?      @db.Text
+  fcmToken          String?      @db.Text
+  createdAt         DateTime     @default(now()) @db.Timestamptz
+  updatedAt         DateTime     @default(now()) @db.Timestamptz
+  deletedAt         DateTime?    @db.Timestamptz
+
+  // Relations
+  driver            Driver?
+  owner             Owner?
+  wallet            Wallet?
+  refreshTokens     RefreshToken[]
+  deviceTokens      DeviceToken[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+
+  // Reversed relations for actions by user
+  verifiedOwners          Owner[] @relation("AdminVerifiedOwner")
+  reviewedKyc             KycVerification[] @relation("AdminReviewedKyc")
+  reviewedDocs            Document[] @relation("AdminReviewedDoc")
+  assignedLoads           LoadAssignment[] @relation("AdminAssignedLoad")
+  cancelledLoads          Load[] @relation("UserCancelledLoad")
+  submittedPods           ProofOfDelivery[] @relation("DriverSubmittedPod")
+  paymentsAsPayer         Payment[] @relation("PaymentPayer")
+  paymentsAsPayee         Payment[] @relation("PaymentPayee")
+  ratingsGiven            Rating[] @relation("RatingRater")
+  ratingsReceived         Rating[] @relation("RatingRatee")
+  flaggedReviews          Review[] @relation("AdminFlaggedReview")
+  updatedSystemSettings   SystemSetting[] @relation("SuperAdminUpdatedSetting")
+  updatedAppConfigs       AppConfiguration[] @relation("AdminUpdatedAppConfig")
+
+  @@map("users")
+}
+
+model Driver {
+  id                   String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String             @unique @db.Uuid
+  user                 User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  kycStatus            DriverKycStatus    @default(PENDING)
+  availability         DriverAvailability @default(UNAVAILABLE)
+  status               DriverStatus       @default(PENDING_KYC)
+  primaryVehicleId     String?            @db.Uuid
+  licenceNumber        String?            @db.VarChar(50)
+  licenceExpiry        DateTime?          @db.Date
+  experienceYears      Int?               @db.SmallInt
+  ratingAvg            Decimal            @default(0.00) @db.Decimal(3, 2)
+  ratingCount          Int                @default(0)
+  totalTrips           Int                @default(0)
+  totalRejections      Int                @default(0)
+  deprioritisedUntil   DateTime?          @db.Timestamptz
+  lastSeenAt           DateTime?          @db.Timestamptz
+  createdAt            DateTime           @default(now()) @db.Timestamptz
+  updatedAt            DateTime           @default(now()) @db.Timestamptz
+  deletedAt            DateTime?          @db.Timestamptz
+
+  // Relations
+  vehicles             Vehicle[]
+  kycVerifications     KycVerification[]
+  loadAssignments      LoadAssignment[]
+  trips                Trip[]
+  dispatchNotifs       DispatchNotification[]
+
+  @@map("drivers")
+}
+
+model Owner {
+  id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String     @unique @db.Uuid
+  user               User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  businessName       String     @db.VarChar(255)
+  gstNumber          String?    @db.VarChar(20)
+  addressLine1       String?    @db.Text
+  city               String?    @db.VarChar(100)
+  state              String?    @db.VarChar(100)
+  pincode            String?    @db.VarChar(10)
+  isBroker           Boolean    @default(false)
+  verified           Boolean    @default(false)
+  verifiedById       String?    @db.Uuid
+  verifiedBy         User?      @relation("AdminVerifiedOwner", fields: [verifiedById], references: [id])
+  verifiedAt         DateTime?  @db.Timestamptz
+  ratingAvg          Decimal    @default(0.00) @db.Decimal(3, 2)
+  ratingCount        Int        @default(0)
+  totalLoadsPosted   Int        @default(0)
+  cancellationRate   Decimal    @default(0.00) @db.Decimal(5, 2)
+  createdAt          DateTime   @default(now()) @db.Timestamptz
+  updatedAt          DateTime   @default(now()) @db.Timestamptz
+  deletedAt          DateTime?  @db.Timestamptz
+
+  loads              Load[]
+  trips              Trip[]
+
+  @@map("owners")
+}
+
+model RefreshToken {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String   @unique @db.Char(64)
+  deviceId    String?  @db.VarChar(255)
+  userAgent   String?  @db.Text
+  expiresAt   DateTime @db.Timestamptz
+  revoked     Boolean  @default(false)
+  revokedAt   DateTime? @db.Timestamptz
+  issuedAt    DateTime @default(now()) @db.Timestamptz
+
+  @@map("refresh_tokens")
+}
+
+// ----------------------------------------
+// MODELS - VEHICLE DOMAIN
+// ----------------------------------------
+
+model VehicleType {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String    @db.VarChar(100)
+  code              String    @db.VarChar(20)
+  minCapacityTons   Decimal   @db.Decimal(8, 2)
+  maxCapacityTons   Decimal   @db.Decimal(8, 2)
+  description       String?   @db.Text
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @db.Timestamptz
+
+  vehicles          Vehicle[]
+  loads             Load[]
+
+  @@map("vehicle_types")
+}
+
+model Vehicle {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  driverId            String        @db.Uuid
+  driver              Driver        @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  typeId              String        @db.Uuid
+  type                VehicleType   @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  registrationNumber  String        @unique @db.VarChar(20)
+  make                String?       @db.VarChar(100)
+  model               String?       @db.VarChar(100)
+  year                Int?          @db.SmallInt
+  color               String?       @db.VarChar(50)
+  capacityTons        Decimal?      @db.Decimal(8, 2)
+  status              VehicleStatus @default(ACTIVE)
+  isPrimary           Boolean       @default(false)
+  insuranceExpiry     DateTime?     @db.Date
+  fitnessExpiry       DateTime?     @db.Date
+  createdAt           DateTime      @default(now()) @db.Timestamptz
+  updatedAt           DateTime      @default(now()) @db.Timestamptz
+  deletedAt           DateTime?     @db.Timestamptz
+
+  loadAssignments     LoadAssignment[]
+
+  @@map("vehicles")
+}
+
+// ----------------------------------------
+// MODELS - DOCUMENT DOMAIN
+// ----------------------------------------
+
+model Document {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerEntityType   String         @db.VarChar(20)
+  ownerEntityId     String         @db.Uuid
+  type              DocumentType
+  s3Key             String         @db.Text
+  fileSizeBytes     Int?
+  mimeType          String         @db.VarChar(50)
+  status            DocumentStatus @default(PENDING)
+  expiryDate        DateTime?      @db.Date
+  rejectionReason   String?        @db.Text
+  reviewedById      String?        @db.Uuid
+  reviewedBy        User?          @relation("AdminReviewedDoc", fields: [reviewedById], references: [id])
+  reviewedAt        DateTime?      @db.Timestamptz
+  createdAt         DateTime       @default(now()) @db.Timestamptz
+  updatedAt         DateTime       @default(now()) @db.Timestamptz
+
+  @@map("documents")
+}
+
+model KycVerification {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  driverId          String    @db.Uuid
+  driver            Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  attemptNumber     Int       @default(1) @db.SmallInt
+  status            KycStatus @default(PENDING)
+  submittedAt       DateTime  @default(now()) @db.Timestamptz
+  reviewedById      String?   @db.Uuid
+  reviewedBy        User?     @relation("AdminReviewedKyc", fields: [reviewedById], references: [id])
+  reviewedAt        DateTime? @db.Timestamptz
+  rejectionReason   String?   @db.Text
+  notes             String?   @db.Text
+
+  @@unique([driverId, attemptNumber])
+  @@map("kyc_verifications")
+}
+
+// ----------------------------------------
+// MODELS - LOAD & DISPATCH DOMAIN
+// ----------------------------------------
+
+model Load {
+  id                    String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId               String      @db.Uuid
+  owner                 Owner       @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  status                LoadStatus  @default(DRAFT)
+  vehicleTypeId         String      @db.Uuid
+  vehicleType           VehicleType @relation(fields: [vehicleTypeId], references: [id], onDelete: Restrict)
+  loadType              String      @db.VarChar(100)
+  description           String?     @db.Text
+  weightKg              Decimal     @db.Decimal(10, 2)
+  volumeCbm             Decimal?    @db.Decimal(10, 3)
+  offeredPrice          Decimal     @db.Decimal(12, 2)
+  pickupAddress         String      @db.Text
+  // PostGIS unsupported natively by Prisma - fallback to Unsupported
+  pickupLocation        Unsupported("geometry(Point, 4326)")
+  pickupContactName     String?     @db.VarChar(255)
+  pickupContactPhone    String?     @db.VarChar(20)
+  pickupTime            DateTime    @db.Timestamptz
+  deliveryAddress       String      @db.Text
+  // PostGIS unsupported natively by Prisma - fallback to Unsupported
+  deliveryLocation      Unsupported("geometry(Point, 4326)")
+  deliveryContactName   String?     @db.VarChar(255)
+  deliveryContactPhone  String?     @db.VarChar(20)
+  specialInstructions   String?     @db.Text
+  distanceKm            Decimal?    @db.Decimal(10, 2)
+  cancelledReason       String?     @db.Text
+  cancelledById         String?     @db.Uuid
+  cancelledBy           User?       @relation("UserCancelledLoad", fields: [cancelledById], references: [id])
+  cancelledAt           DateTime?   @db.Timestamptz
+  createdAt             DateTime    @default(now()) @db.Timestamptz
+  updatedAt             DateTime    @default(now()) @db.Timestamptz
+  deletedAt             DateTime?   @db.Timestamptz
+
+  assignment            LoadAssignment?
+  dispatchCycles        DispatchCycle[]
+  dispatchNotifications DispatchNotification[]
+  trips                 Trip[]
+  payments              Payment[]
+
+  @@map("loads")
+}
+
+model LoadAssignment {
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  loadId               String           @unique @db.Uuid
+  load                 Load             @relation(fields: [loadId], references: [id], onDelete: Cascade)
+  driverId             String           @db.Uuid
+  driver               Driver           @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  vehicleId            String           @db.Uuid
+  vehicle              Vehicle          @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  assignedAt           DateTime         @default(now()) @db.Timestamptz
+  assignmentMethod     AssignmentMethod @default(PRDE)
+  assignedById         String?          @db.Uuid
+  assignedBy           User?            @relation("AdminAssignedLoad", fields: [assignedById], references: [id])
+  dispatchCycleId      String?          @db.Uuid
+  dispatchCycle        DispatchCycle?   @relation(fields: [dispatchCycleId], references: [id])
+  radiusAtAssignment   Int?             @db.SmallInt
+  cycleAtAssignment    Int?             @db.SmallInt
+
+  trip                 Trip?
+
+  @@map("load_assignments")
+}
+
+model DispatchCycle {
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  loadId               String                @db.Uuid
+  load                 Load                  @relation(fields: [loadId], references: [id], onDelete: Cascade)
+  cycleNumber          Int                   @default(1) @db.SmallInt
+  radiusKm             Int                   @default(10) @db.SmallInt
+  status               DispatchCycleStatus   @default(ACTIVE)
+  driversNotifiedCount Int                   @default(0)
+  startedAt            DateTime              @default(now()) @db.Timestamptz
+  expiresAt            DateTime              @db.Timestamptz
+  completedAt          DateTime?             @db.Timestamptz
+  outcome              DispatchOutcome?
+  bullmqJobId          String?               @db.VarChar(255)
+  timerJobId           String?               @db.VarChar(255)
+
+  notifications        DispatchNotification[]
+  loadAssignments      LoadAssignment[]
+
+  @@map("dispatch_cycles")
+}
+
+model DispatchNotification {
+  id                   String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cycleId              String              @db.Uuid
+  cycle                DispatchCycle       @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  loadId               String              @db.Uuid
+  load                 Load                @relation(fields: [loadId], references: [id], onDelete: Cascade)
+  driverId             String              @db.Uuid
+  driver               Driver              @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  sentAt               DateTime            @default(now()) @db.Timestamptz
+  status               DispatchNotifStatus @default(SENT)
+  respondedAt          DateTime?           @db.Timestamptz
+  fcmMessageId         String?             @db.VarChar(255)
+  distanceAtNotifyM    Int?
+
+  @@unique([cycleId, driverId])
+  @@map("dispatch_notifications")
+}
+
+// ----------------------------------------
+// MODELS - TRIP DOMAIN
+// ----------------------------------------
+
+model Trip {
+  id                  String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  loadId              String     @db.Uuid
+  load                Load       @relation(fields: [loadId], references: [id], onDelete: Restrict)
+  assignmentId        String     @unique @db.Uuid
+  assignment          LoadAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  driverId            String     @db.Uuid
+  driver              Driver     @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  ownerId             String     @db.Uuid
+  owner               Owner      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  status              TripStatus @default(PENDING)
+  startedAt           DateTime?  @db.Timestamptz
+  arrivedAtDelivery   DateTime?  @db.Timestamptz
+  deliveredAt         DateTime?  @db.Timestamptz
+  confirmedAt         DateTime?  @db.Timestamptz
+  autoConfirmedAt     DateTime?  @db.Timestamptz
+  distanceActualKm    Decimal?   @db.Decimal(10, 2)
+  durationMinutes     Int?
+  finalAmount         Decimal?   @db.Decimal(12, 2)
+  createdAt           DateTime   @default(now()) @db.Timestamptz
+  updatedAt           DateTime   @default(now()) @db.Timestamptz
+
+  proofOfDelivery     ProofOfDelivery?
+  payments            Payment[]
+  ratings             Rating[]
+
+  @@map("trips")
+}
+
+model ProofOfDelivery {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tripId              String   @unique @db.Uuid
+  trip                Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  submittedById       String   @db.Uuid
+  submittedBy         User     @relation("DriverSubmittedPod", fields: [submittedById], references: [id])
+  submittedAt         DateTime @default(now()) @db.Timestamptz
+  signatureS3Key      String?  @db.Text
+  recipientName       String?  @db.VarChar(255)
+  notes               String?  @db.Text
+  deliveryLocation    Unsupported("geometry(Point, 4326)")?
+
+  photos              PodPhoto[]
+
+  @@map("proof_of_deliveries")
+}
+
+model PodPhoto {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  podId         String          @db.Uuid
+  pod           ProofOfDelivery @relation(fields: [podId], references: [id], onDelete: Cascade)
+  s3Key         String          @db.Text
+  sortOrder     Int             @default(1) @db.SmallInt
+  fileSizeBytes Int?
+  uploadedAt    DateTime        @default(now()) @db.Timestamptz
+
+  @@map("pod_photos")
+}
+
+// ----------------------------------------
+// MODELS - FINANCIAL DOMAIN
+// ----------------------------------------
+
+model Wallet {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @unique @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  balance     Decimal  @default(0.00) @db.Decimal(14, 2)
+  currency    String   @default("INR") @db.Char(3)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @default(now()) @db.Timestamptz
+
+  transactions WalletTransaction[]
+
+  @@map("wallets")
+}
+
+model WalletTransaction {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  walletId        String       @db.Uuid
+  wallet          Wallet       @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  type            WalletTxType
+  amount          Decimal      @db.Decimal(12, 2)
+  balanceBefore   Decimal      @db.Decimal(14, 2)
+  balanceAfter    Decimal      @db.Decimal(14, 2)
+  referenceType   String?      @db.VarChar(50)
+  referenceId     String?      @db.Uuid
+  description     String?      @db.Text
+  createdAt       DateTime     @default(now()) @db.Timestamptz
+
+  @@map("wallet_transactions")
+}
+
+model Payment {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tripId              String        @db.Uuid
+  trip                Trip          @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  loadId              String        @db.Uuid
+  load                Load          @relation(fields: [loadId], references: [id], onDelete: Restrict)
+  payerId             String        @db.Uuid
+  payer               User          @relation("PaymentPayer", fields: [payerId], references: [id])
+  payeeId             String        @db.Uuid
+  payee               User          @relation("PaymentPayee", fields: [payeeId], references: [id])
+  grossAmount         Decimal       @db.Decimal(12, 2)
+  platformCommission  Decimal       @default(0.00) @db.Decimal(12, 2)
+  netAmount           Decimal       @db.Decimal(12, 2)
+  commissionRatePct   Decimal       @db.Decimal(5, 2)
+  status              PaymentStatus @default(PENDING)
+  paymentMode         String?       @db.VarChar(50)
+  notes               String?       @db.Text
+  settledAt           DateTime?     @db.Timestamptz
+  createdAt           DateTime      @default(now()) @db.Timestamptz
+  updatedAt           DateTime      @default(now()) @db.Timestamptz
+
+  invoice             Invoice?
+
+  @@map("payments")
+}
+
+model Invoice {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paymentId     String   @unique @db.Uuid
+  payment       Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  invoiceNumber String   @unique @db.VarChar(50)
+  s3Key         String?  @db.Text
+  generatedAt   DateTime @default(now()) @db.Timestamptz
+  totalAmount   Decimal  @db.Decimal(12, 2)
+  taxAmount     Decimal  @default(0.00) @db.Decimal(12, 2)
+
+  @@map("invoices")
+}
+
+// ----------------------------------------
+// MODELS - SOCIAL DOMAIN
+// ----------------------------------------
+
+model Rating {
+  id                String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tripId            String     @db.Uuid
+  trip              Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  raterId           String     @db.Uuid
+  rater             User       @relation("RatingRater", fields: [raterId], references: [id])
+  rateeId           String     @db.Uuid
+  ratee             User       @relation("RatingRatee", fields: [rateeId], references: [id])
+  raterRole         RatingRole
+  stars             Int        @db.SmallInt
+  windowExpiresAt   DateTime   @db.Timestamptz
+  submittedAt       DateTime?  @db.Timestamptz
+  isAnonymous       Boolean    @default(false)
+  createdAt         DateTime   @default(now()) @db.Timestamptz
+
+  review            Review?
+
+  @@unique([tripId, raterId])
+  @@map("ratings")
+}
+
+model Review {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ratingId    String    @unique @db.Uuid
+  rating      Rating    @relation(fields: [ratingId], references: [id], onDelete: Cascade)
+  body        String    @db.VarChar(500)
+  isFlagged   Boolean   @default(false)
+  flaggedById String?   @db.Uuid
+  flaggedBy   User?     @relation("AdminFlaggedReview", fields: [flaggedById], references: [id])
+  flaggedAt   DateTime? @db.Timestamptz
+  removedAt   DateTime? @db.Timestamptz
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+
+  @@map("reviews")
+}
+
+// ----------------------------------------
+// MODELS - SYSTEM & NOTIFICATION DOMAIN
+// ----------------------------------------
+
+model Notification {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId    String              @db.Uuid
+  recipient      User                @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  type           NotificationType
+  title          String              @db.VarChar(255)
+  body           String              @db.Text
+  data           Json?               @default("{}") @db.JsonB
+  channel        NotificationChannel
+  readAt         DateTime?           @db.Timestamptz
+  deletedAt      DateTime?           @db.Timestamptz
+  relatedLoadId  String?             @db.Uuid
+  relatedTripId  String?             @db.Uuid
+  createdAt      DateTime            @default(now()) @db.Timestamptz
+
+  logs           NotificationLog[]
+
+  @@map("notifications")
+}
+
+model NotificationLog {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  notificationId    String              @db.Uuid
+  notification      Notification        @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  channel           NotificationChannel
+  status            NotifDeliveryStatus @default(PENDING)
+  providerMessageId String?             @db.VarChar(255)
+  attemptNumber     Int                 @default(1) @db.SmallInt
+  attemptedAt       DateTime            @default(now()) @db.Timestamptz
+  deliveredAt       DateTime?           @db.Timestamptz
+  errorMessage      String?             @db.Text
+
+  @@map("notification_logs")
+}
+
+model DeviceToken {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String   @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fcmToken       String   @db.Text
+  deviceType     String   @db.VarChar(10)
+  deviceId       String?  @db.VarChar(255)
+  appVersion     String?  @db.VarChar(20)
+  isActive       Boolean  @default(true)
+  lastUsedAt     DateTime? @db.Timestamptz
+  registeredAt   DateTime @default(now()) @db.Timestamptz
+
+  @@map("device_tokens")
+}
+
+model AuditLog {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId         String?  @db.Uuid
+  actor           User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorRole       String?  @db.VarChar(20)
+  action          String   @db.VarChar(100)
+  resourceType    String   @db.VarChar(50)
+  resourceId      String?  @db.Uuid
+  previousState   Json?    @db.JsonB
+  newState        Json?    @db.JsonB
+  ipAddressHash   String?  @db.Char(64)
+  userAgent       String?  @db.Text
+  correlationId   String?  @db.Uuid
+  createdAt       DateTime @default(now()) @db.Timestamptz
+
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String   @unique @db.VarChar(100)
+  value       String   @db.Text
+  dataType    String   @db.VarChar(20)
+  description String?  @db.Text
+  updatedById String?  @db.Uuid
+  updatedBy   User?    @relation("SuperAdminUpdatedSetting", fields: [updatedById], references: [id])
+  updatedAt   DateTime @default(now()) @db.Timestamptz
+
+  @@map("system_settings")
+}
+
+model AppConfiguration {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  environment        String   @db.VarChar(20)
+  featureFlags       Json     @default("{}") @db.JsonB
+  maintenanceMode    Boolean  @default(false)
+  maintenanceMessage String?  @db.Text
+  minAppVersionDriver String? @db.VarChar(20)
+  minAppVersionOwner String?  @db.VarChar(20)
+  updatedById        String?  @db.Uuid
+  updatedBy          User?    @relation("AdminUpdatedAppConfig", fields: [updatedById], references: [id])
+  updatedAt          DateTime @default(now()) @db.Timestamptz
+
+  @@map("app_configurations")
+}

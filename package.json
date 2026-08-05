@@ -1,21 +1,17 @@
 {
-  "name": "rda-app",
+  "name": "rda-monorepo",
   "version": "1.0.0",
   "description": "Full-stack lorry driver booking platform",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "install:all": "cd backend && npm install && cd ../frontend && npm install",
-    "dev:backend": "cd backend && npm run dev",
-    "dev:frontend": "cd frontend && npm run dev",
-    "seed": "cd backend && npm run seed",
-    "docker:build": "docker compose build",
-    "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f",
-    "test:backend": "cd backend && npm test",
-    "test:api": "powershell -ExecutionPolicy Bypass -File scripts/run-api-tests.ps1",
-    "test:android:unit": "cd frontend/android && gradlew.bat test",
-    "build:apk": "powershell -ExecutionPolicy Bypass -File scripts/build-apk.ps1",
-    "build:mobile": "cd frontend && npm run build:mobile"
+    "dev:backend": "npm run dev -w @rda/backend",
+    "dev:admin": "npm run dev -w @rda/admin-web",
+    "db:push": "npm run db:push -w @rda/database",
+    "db:generate": "npm run db:generate -w @rda/database",
+    "test:backend": "npm run test -w @rda/backend"
   }
 }
