@@ -21,7 +21,7 @@
     "test:watch": "node --test --watch tests/**/*.test.js"
   },
   "dependencies": {
-    "@google/genai": "^1.44.0",
+    "@google/genai": "^2.15.0",
     "@prisma/client": "^6.19.3",
     "apicache": "^1.6.3",
     "bcryptjs": "^2.4.3",
