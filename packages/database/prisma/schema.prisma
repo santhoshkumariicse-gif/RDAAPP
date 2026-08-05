@@ -19,6 +19,11 @@ enum UserRole {
   SUPER_ADMIN
 }
 
+enum CompanyType {
+  INDIVIDUAL
+  COMPANY
+}
+
 enum UserStatus {
   PENDING_VERIFICATION
   ACTIVE
@@ -272,6 +277,11 @@ model Driver {
   totalRejections      Int                @default(0)
   deprioritisedUntil   DateTime?          @db.Timestamptz
   lastSeenAt           DateTime?          @db.Timestamptz
+  dateOfBirth          DateTime?          @db.Date
+  gender               String?            @db.VarChar(20)
+  emergencyContactName String?            @db.VarChar(255)
+  emergencyContactPhone String?           @db.VarChar(20)
+  languagesKnown       String[]           @default([])
   createdAt            DateTime           @default(now()) @db.Timestamptz
   updatedAt            DateTime           @default(now()) @db.Timestamptz
   deletedAt            DateTime?          @db.Timestamptz
@@ -290,7 +300,9 @@ model Owner {
   id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId             String     @unique @db.Uuid
   user               User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  companyType        CompanyType?
   businessName       String     @db.VarChar(255)
+  contactPerson      String?    @db.VarChar(255)
   gstNumber          String?    @db.VarChar(20)
   addressLine1       String?    @db.Text
   city               String?    @db.VarChar(100)
